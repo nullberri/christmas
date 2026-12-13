@@ -1,4 +1,4 @@
-const inside=group(scene),outside=group(scene);
+const inside=group(scene),outside=group(scene),approach=group(outside);
 const snowWhite=0xd5e9ff,gilt=0xe39a37,red=0x991126,ink=0x102323;
 const goldWindow=0xffa23d;
 function wreath(b,x,y,z,r){
@@ -143,13 +143,15 @@ function makeSet(){
  for(let i=-3;i<=8;i++){
   if(i===0)continue;
   let x=6.16*i+Math.sign(i)*1.31;
+  houses.interiorParent=i<0?approach:outside;
   cottage(houses,x,-4.27-rand()*.41,6,4.57+rand()*1.64,tones[(i+5)%5]);
   if(i>=1||i===-2)conifer(houses,x+2.88,-3.49,3+rand()*2,i%2===1);
-  lampPost(houses,x,-1.95);houses.done(outside);houses=new Batch()
+  lampPost(houses,x,-1.95);houses.done(houses.interiorParent);houses=new Batch()
  }
- houses.box(snowWhite,25,.05,-5.01,38.22,.22,6.716);houses.box(snowWhite,-15,.05,-5,18.24,.22,6.7);
+ houses.box(snowWhite,25,.05,-5.01,38.22,.22,6.716);houses.done(outside);houses=new Batch();
+ houses.box(snowWhite,-15,.05,-5,18.24,.22,6.7);houses.done(approach);houses=new Batch();
  for(let j=0;j<18;j++){conifer(houses,-12+rand()*60,-7-rand()*3.6,6+rand()*6,false);houses.done(outside);houses=new Batch()}
- for(let j=0;j<10;j++){let x=8+j*4.41;conifer(houses,x,10.92+rand(),4.5+rand()*3.5,j%2===0);houses.done(outside);houses=new Batch()}
+ for(let j=0;j<10;j++){let x=8+j*4.41;conifer(houses,x,16.5+rand(),4.5+rand()*3.5,j%2===0);houses.done(approach);houses=new Batch()}
  
  for(let i=0;i<6;i++){
   let x=9.22+i*6.21,prev;
@@ -193,16 +195,7 @@ const back=group(inside,0,0,-6.73);back.rotation.y=pi;
   trim.done(sideWall)
  }
 }
-const sign=group(inside,-2.91,0,-1.33),board=group(sign,0,2.314,0);
 const reveal=group(inside,0,3.387,-3.40);const ribbon=new Batch();
  ribbon.box(red,0,0,0,4.326,.39,.039);
  for(let i of [-1,1])ribbon.box(gilt,0,.178*i,.025,4.31,.012,.012,-1);
  bow(ribbon,0,0,.09,.433);ribbon.done(reveal);
- const post=new Batch();post.cyl(ink,0,1.045,0,.039,2.12,.053);post.cyl(gilt,0,.153,0,.079,.275,.11,-1);wreath(post,0,1.55,.021,.18);post.done(sign);
-for(let [w,h,d,y,col] of [[1.154,1.31,.106,0,0xc99842],[1.081,1.242,.117,0,0x063044]]){
- mesh(board,new RoundedBoxGeometry(w,h,d,2,.057),new T.MeshBasicMaterial({color:col}),0,y,0)
-}
-let pb=new Batch();pb.egg(snowWhite,0,.643,0,.548,.086,.092);
-for(let s of [-1,1])for(let j=0;j<13;j++)pb.bulb(s*.555,j*.096-.573,.059,.029);pb.done(board);
-stamp(board,'P',1.035,1.142,0,.015,.062,925);
-const backMark=stamp(board,'✦',1,1,0,0,-.067,690);backMark.rotation.y=pi;

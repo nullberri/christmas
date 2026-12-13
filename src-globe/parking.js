@@ -1,0 +1,338 @@
+// Distances are measured along the rear axle's path. Two rights take the
+// Prius from the shop to the garage aisle. The last left lines up the end bay.
+const district=group(scene),parkedSleigh=group(scene);
+const swingStart=16.83,chaseStart=19.55,globeFade=28.12,globePullback=29.68;
+district.visible=parkedSleigh.visible=false;
+const rearAxle=centers[1],corner=5.5,parkingRadius=4.5;
+const firstTurn=9.5+rearAxle,firstExit=firstTurn+corner*pi/2;
+const secondTurn=firstExit+6,secondExit=secondTurn+corner*pi/2;
+// Roll a little farther down the aisle before turning. The right mirror
+// ends at x=3.21, inside the near edge of the paint at x=3.3445.
+const bayOffset=.4,aisleRun=6.7+bayOffset;
+const intoBay=secondExit+aisleRun,straighten=intoBay+parkingRadius*pi/2;
+// Leave daylight between the nose and the wheel stop. At 4 m/s, each
+// extra second of linear braking takes 2 m off the approach.
+const stopShort=.55,brakeDuration=1.25+stopShort/2,brakeStart=27.8-brakeDuration;
+const tripLength=straighten+3.5-rearAxle-stopShort;
+function driveProgress(t){
+ // Integrate the speed ramps for takeoff, garage entry and braking.
+ const ramp=(start,span)=>{
+  const dt=max(0,t-start),u=min(span,dt);
+  return u*u/(2*span)+dt-u
+ };
+ return 6.55*ramp(17.3,1.6)-2.55*ramp(22.5,2.1)-4*ramp(brakeStart,brakeDuration)
+}
+const fullDrive=driveProgress(27.8);
+function tripDistance(t){
+ if(t<17.3)return 0;
+ if(t>=27.8)return tripLength;
+ const d=(tripLength-bayOffset)*driveProgress(t)/fullDrive;
+ return d+bayOffset*step(d,secondExit,intoBay-bayOffset)
+}
+function driveToBay(distance){
+ let x=rearAxle,z=0,angle=0,steer=0;
+ function straight(start,span){
+  const d=min(span,max(0,distance-start));
+  x-=cos(angle)*d;z+=sin(angle)*d
+ }
+ function turn(start,finish,r){
+  const arc=min(finish-start,max(0,distance-start))/r;
+  x-=r*(sin(angle+arc)-sin(angle));
+  z+=r*(cos(angle)-cos(angle+arc));
+  angle+=arc;
+  steer+=Math.atan((rearAxle-centers[0])/r)*step(distance,start-.8,start+.65)*(1-step(distance,finish-.6,finish+.62))
+ }
+ straight(0,firstTurn);
+ turn(firstTurn,firstExit,-corner);
+ straight(firstExit,6);
+ turn(secondTurn,secondExit,-corner);
+ straight(secondExit,aisleRun);
+ turn(intoBay,straighten,parkingRadius);
+ straight(straighten,tripLength-straighten);
+ return {x:x-rearAxle*cos(angle),z:z+rearAxle*sin(angle),angle,steer}
+}
+// Camera positions every half second from 23s. Pass between the pillars
+// below the clearance bar before rising to see over the car into the end bay.
+const bayZ=-25,globeShift=.88-bayZ,parkedLook=V(.25+bayOffset/2,2.15,bayZ);
+// Keep the right-hand paint in view while we wait for the final tap.
+const bayLook=parkedLook.clone().add(V(.13,0,0));
+const parkedEye=V(-8.15+bayOffset/2,3.97,-10.31);
+const aislePath=new T.CatmullRomCurve3([
+ V(-18,2.55,-10),V(-16.74,2.55,-12.41),V(-14.57,2.53,-13.85),
+ V(-12.45,2.48,-14.44),V(-10.39,2.52,-14.66),V(-8.32,2.94,-14.24),
+ V(-6.61,3.68,-12.94),V(-5.53,4.22,-11.16),V(-5.38,4.55,-9.92),
+ V(-5.89,4.54,-9.55),V(-6.57,4.39,-9.64),V(-7.22,4.19,-9.95),
+ V(-7.68,4.04,-10.18),parkedEye
+],false,'catmullrom');
+function garageCamera(t,d,x,z,swing){
+ const a=step(d,firstTurn,firstExit+2.5);
+ const b=.25*step(d,firstExit,secondTurn)+.75*step(d,secondTurn+1,secondExit+2);
+ const bearing=mix(Math.atan2(15.04,2.68),.27,swing)+(pi/2-.27)*a+b*1.12;
+ const radius=mix(Math.hypot(15.04,2.68),10.4,swing);
+ const height=mix(4.782,7.1,swing)-4.55*step(d,firstExit-2,secondTurn+2);
+ eye.position.set(x+cos(bearing)*radius,height,z+sin(bearing)*radius);
+ look.set(x-1.02*swing*(1-a)+.52*b,mix(4.285,1.82,swing)+.46*b,z-1.07*(1-swing)-a*(1-b)*1.1);
+ if(t>23){
+  const entry=step(t,23,23.8),follow=step(t,26,giftStops[1]);
+  const camera=aislePath.getPoint(clamp((t-23)/6.5));
+  eye.position.lerp(camera,entry);
+  const target=bayLook.clone().lerp(parkedLook,step(t,giftStops[1],globePullback));
+  look.lerp(V(x,1.97,z).lerp(target,follow),entry)
+ }
+}
+
+// The side street and its snowbanks run north along x = -15.
+const crossRoad=group(scene);
+crossRoad.visible=false;
+function sideStreet(){
+ const row=group(crossRoad,-21,0,-16);
+ row.rotation.y=pi/2;
+ for(let i=-3;i<=3;i++){
+  const h=new Batch();
+  h.interiorParent=row;
+  cottage(h,i*6.2,0,6.08,4.95+rand()*1.62,[0x90342c,0x25433b,0x303e58][(i+3)%3]);
+  h.done(row)
+ }
+ const b=new Batch();
+ b.box(snowWhite,-20,.04,-16,2.9,.21,39);
+ b.box(snowWhite,-8.75,.04,-5.22,5.3,.21,5.07);
+ for(let i=0;i<6;i++){
+  lampPost(b,-19.1,1-6.24*i);
+  conifer(b,-20,-2-6.24*i,3.5+rand()*2,i%2===0)
+ }
+ for(let [x,z,h] of [[-7,-5.8,5.6],[-9.93,-6.73,4.51],[-10.2,-3.86,3.7],[-23,4,8],[-20,5,5.7],[-17,5.1,6.4]])conifer(b,x,z,h);
+ lampPost(b,-8.1,-3.18);
+ for(let j=0;j<3;j++){
+  const z=-6.5-j*8.6;
+  for(let k=0;k<=36;k++){
+   const u=k/36,x=-20.5+11*u,y=7.78-1.22*sin(u*pi);
+   b.bulb(x,y,z,.065,k%4===0?0xff7152:0xffcf62,1.35);
+   if(k)b.rod(ink,[x-11/36,7.78-1.22*sin((u-1/36)*pi),z],[x,y,z],.021)
+  }
+ }
+ // White corner markings and a dashed centre line beyond the junction.
+ for(let i=0;i<7;i++)b.box(0xd5e4e8,-15, .007,-29-i*3,.11,.01,1.46);
+ for(let i=0;i<6;i++)b.box(0xb3bec6,-18+i*1.19,.007,-3.55,.64,.01,1.12);
+ for(let j=0;j<11;j++)conifer(b,-24+rand()*20,-32-rand()*9,5+rand()*6,j%3===0);
+ b.done(crossRoad)
+}
+sideStreet();
+
+const concrete=0x71828a,garageGreen=0x123f3b,parkingWhite=0xf7eac9;
+function column(b,x,z,h){
+ b.box(concrete,x,h/2,z,.74,h,.74);
+ b.box(garageGreen,x,.91,z,.78,1.82,.78);
+ for(let y of [.19,1.75,1.97])b.box(gilt,x,y,z,.81,.09,.81,-1);
+ b.box(0x304144,x,h-.19,z,1.05,.38,1.05)
+}
+function garageExterior(){
+ // The opening faces west. Local x runs along the building frontage.
+ const face=group(district,-9.5,0,-17);
+ face.rotation.y=-pi/2;
+ const b=new Batch();
+ for(let x of [-11.2,-4.73,4.73,8.54])column(b,x,0,10.5);
+ for(let y of [5.94,10.4]){
+  b.box(concrete,-1.3,y,-7.8,20.6,.49,16);
+  b.box(0x394948,-1.3,y+.54,0,20.6,.96,.44);
+  b.box(gilt,-1.3,y+.19,.26,20.6,.076,.06,-1);
+  b.box(snowWhite,-1.3,y+1.04,0,20.8,.15,.6);
+  for(let j=0;j<63;j++)b.bulb(-11.5+j*.33,y-.26,.21,.052,0xffb044,1.35)
+ }
+ for(let x of [-8.1,6.7]){
+  b.box(garageGreen,x,1.1,0,x<0?5.8:3.31,2.2,.37);
+  b.box(0xbabdb9,x,2.2,0,x<0?5.8:3.31,.14,.45);
+  wreath(b,x,1.21,.27,.67)
+ }
+ for(let y of [5.45,9.89]){
+  b.box(garageGreen,-1.3,y,-.02,20.62,.48,.48);
+  for(let x of [-7.96,0,6.6])cascade(b,x,y+.23,.22,x===0?9.33:x<0?6.2:3.51)
+ }
+ // Clearance bar and two illuminated lane arrows under the upper deck.
+ b.box(ink,0,4.92,.17,8.85,.27,.24);
+ for(let j=-13;j<=13;j++)b.box(0xffbe47,j*.326,4.92,.3,.16,.261,.025,1.2,[0,0,-.45]);
+ for(let x of [-2.1,2.1]){
+  b.box(ink,x,4.47,.03,1.19,.86,.28);
+  b.line(0x40ffae,[[x-.32,4.58,.2],[x,4.31,.2],[x+.32,4.58,.2]],.066,2.7);
+  b.bulb(x,4.38,.22,.122,0x4fffb9,.5)
+ }
+ for(let x of [-4.73,4.73]){
+  wreath(b,x,3.27,.42,.55);
+  for(let i=0;i<11;i++)b.bulb(x,2.49+i*.28,.4,.046,0xffc765,1.4)
+ }
+ b.done(face);
+ // Solid spandrels and lit strips make the upper parking level visible.
+ const upper=new Batch();
+ for(let x of [-5.6,0,5.7]){
+  for(let z of [-28.15,-21.7,-12.3,-8.6]){
+   upper.box(concrete,x,8.1,z,.61,4.02,.61);
+   upper.box(0xffedc5,x,10.09,z+1.24,2.7,.07,.2,2.4)
+  }
+ }
+ upper.box(0x425158,6.1,8.2,-18.2,.5,4.3,20.6);
+ upper.done(district)
+}
+garageExterior();
+
+function garageInterior(){
+ const b=new Batch();
+ // End wall and open bays looking out over the snowy village.
+ b.box(0x34484b,6.18,2.95,-18.3,.52,5.9,20.6);
+ b.box(garageGreen,5.9,1.13,-18.3,.07,2.26,20.6);
+ b.box(gilt,5.84,2.26,-18.3,.09,.102,20.6,-1);
+ b.box(0x4e5d64,-1.54,.48,-28.4,15.9,.95,.38);
+ b.box(0x28373b,-1.54,5.37,-28.4,16,.84,.55);
+ for(let x of [-7.54,-3.64,3.84,5.69]){
+  column(b,x,-28.09,5.86);
+  wreath(b,x,3.1,-27.69,.48)
+ }
+ for(let y of [1,1.37,1.68])b.rod(0xb7b5a1,[-9.5,y,-28.15],[6.15,y,-28.15],.044,-1);
+ for(let j=0;j<3;j++){
+  const x=-5.6+j*5;
+  cascade(b,x,5.16,-28.05,5.05);
+  bow(b,x,5.1,-27.92,.31)
+ }
+ // Suspended lighting, concrete ribs and pipes over the drive aisle.
+ for(let z of [-25.9,-21.3,-16.8,-12.4]){
+  b.box(0x39494d,-1.6,5.51,z,15.9,.44,.58);
+  for(let x of [-7,-2,3]){
+   b.box(0x152325,x,5.26,z,2.72,.14,.43);
+   b.box(0xffe4ae,x,5.164,z,2.61,.068,.34,2.48);
+   b.bulb(x,5.11,z,.115,0xffdd96,.54)
+  }
+ }
+ for(let x of [-4.58,.54,.77])b.rod(0x9c3227,[x,5.14,-28.45],[x,5.14,-12.41],.069,-1);
+ for(let x of [-6.8,-3.4,0,3.4]){
+  b.box(parkingWhite,x,.012,-25.19,.111,.018,6.31);
+  b.box(parkingWhite,x,.013,-22.04,.49,.019,.11)
+ }
+ // The marked shoulder leaves no space for a fourth car on the right.
+ for(let j=0;j<7;j++)b.box(0xe3aa42,4.6,.012,-22.69-j*.84,2.41,.017,.14,0,[0,.44,0]);
+ for(let x of [-5.1,-1.7,1.7]){
+  b.box(0xd7a242,x,.095,-27.14,1.86,.19,.26);
+  for(let s of [-1,1])b.box(ink,x+s*.56,.098,-27.14,.28,.201,.27)
+ }
+ for(let z of [-20.6,-17,-13.4]){
+  column(b,5.68,z,5.86);
+  b.box(ink,5.26,3.54,z,.17,.32,1.72);
+  b.box(0xffde91,5.14,3.52,z,.12,.18,1.51,2.25);
+  b.bulb(5.04,3.51,z,.17)
+ }
+ // Facing the approaching camera, the chevrons point toward the open bay.
+ const wall=group(district,5.82,0,-17);
+ wall.rotation.y=-pi/2;
+ const trim=new Batch();
+ for(let x of [-1.8,1.8]){
+  cascade(trim,x,4.16,0,3.46);
+  wreath(trim,x,3.02,.1,.52);
+  for(let j=-1;j<=1;j++){
+   let mid=x+j*.72;
+   trim.line(parkingWhite,[[mid+.19,1.62,.1],[mid-.17,1.24,.1],[mid+.19,.86,.1]],.095)
+  }
+ }
+ trim.done(wall);
+ for(let x of [-11.3,-5.7]){
+  b.box(parkingWhite,x,.011,-17,1.86,.012,.27);
+  for(let s of [-1,1])b.box(parkingWhite,x+.58,.012,-17+s*.34,1,.014,.245,0,[0,s*.78,0])
+ }
+ b.done(district);
+ // Snowy roofs seen through the open side of the structure.
+ for(let j=-2;j<=2;j++){
+  const house=new Batch();
+  house.interiorParent=district;
+  cottage(house,j*6.24,-37.1,6,5+rand()*2,j%2?0x1c5347:0x87382f);
+  conifer(house,j*6.24+2.87,-33.74,4.52+rand()*2.3);
+  house.done(district)
+ }
+}
+garageInterior();
+
+function parkedWagon(){
+ const b=new Batch(),paint=0x386877,glass=0x112134;
+ function panel(color,y,w,h,d,r,z=0){
+  b.put(new RoundedBoxGeometry(w,h,d,2,r),color,0,y,z,1,1,1,null,-1)
+ }
+ panel(paint,.69,1.94,.86,4.58,.21);
+ panel(paint,1.27,1.78,.96,3.24,.24,.48);
+ panel(glass,1.34,1.8,.59,3.25,.144,.48);
+ panel(ink,.32,1.94,.226,4.64,.089);
+ panel(0xb0b5b6,.27,1.14,.143,4.66,.049);
+ b.box(0xeee2bf,0,.68,2.313,.53,.155,.04);
+ for(let s of [-1,1]){
+  b.box(red,s*.67,.89,2.275,.45,.186,.08,-1);
+  b.box(paint,s*.895,1.34,.29,.045,.66,.114);
+  b.box(ink,s*.64,1.77,.48,.084,.083,2.41);
+  for(let z of [-1.4,1.39]){
+   b.cyl(ink,s*.89,.355,z,.36,.23,.36,0,16,[0,0,pi/2]);
+   b.cyl(0x818790,s*1.01,.355,z,.224,.022,.224,-1,12,[0,0,pi/2])
+  }
+ }
+ const wagon=b.done(district);
+ wagon.position.set(-5.1,0,-25);
+ for(let z of [-24,-17,-11]){
+  const upper=wagon.clone();upper.position.set(-6.6,6.2,z);upper.rotation.y=-pi/2;district.add(upper)
+ }
+}
+parkedWagon();
+
+// Full-size parked sleigh. The forward scrolls and curled runners face the aisle.
+function makeParkedSleigh(){
+ parkedSleigh.rotation.y=pi/2+.14;
+ const b=new Batch(),ruby=0xb80f25,brass=0xffb747,velvet=0x670c1e,cream=0xffedc9;
+ const rim=[[-1.69,1.27],[-1.52,1.17],[-1.32,1.02],[-1.02,.93],[-.65,.9],[-.32,.94],[.1,1.11],[.42,1.35],[.75,1.54],[1.15,1.63],[1.55,1.67],[1.78,1.79]];
+ const shape=new T.Shape();
+ shape.moveTo(...rim[0]);
+ for(let p of rim.slice(1))shape.lineTo(...p);
+ shape.lineTo(1.56,.71);shape.quadraticCurveTo(1.46,.44,1.13,.44);
+ shape.lineTo(-1.07,.44);shape.quadraticCurveTo(-1.55,.45,-1.69,1.27);
+ const sideWall=new T.ExtrudeGeometry(shape,{depth:.068,bevelThickness:.022,bevelSize:.026,bevelSegments:2});
+ b.box(velvet,0,.52,0,2.64,.21,1.47);
+ b.box(ruby,-1.475,.86,0,.146,.817,1.48,-1,[0,0,.367]);
+ b.box(ruby,1.56,1.109,0,.195,1.25,1.51,-1,[0,0,-.202]);
+ b.box(velvet,-.31,.774,0,1.12,.37,1.4);
+ b.box(velvet,.169,1.136,0,.232,.944,1.42,0,[0,0,-.174]);
+ b.rod(cream,[.266,1.591,-.742],[.266,1.591,.742],.093);
+ for(let s of [-1,1]){
+  const z=s*.75;
+  b.put(sideWall,ruby,0,0,z-.034,1,1,1,null,-1);
+  b.line(brass,rim.map(([x,y])=>[x,y,z]),.061,-1,10);
+  b.line(brass,[[-1.5,.79,z],[-1.26,.52,z],[1.2,.52,z],[1.48,.63,z]],.04,-1);
+  for(let x of [-1.04,1.03])b.rod(brass,[x,.075,z*.87],[x*.84,.54,z*.87],.078,-1);
+  const runner=[[1.87,.07,z*.87],[-1.54,.07,z*.87]];
+  for(let i=0;i<=40;i++){
+   const a=i*.139,r=.473-.052*a;
+   runner.push([-1.54-r*sin(a),.543-r*cos(a),z*.87])
+  }
+  b.line(brass,runner,.066,-1,10);
+  b.egg(brass,...runner[runner.length-1],.115,.115,.115,-1);
+  for(let i=0;i<rim.length;i++){
+   const [x,y]=rim[i];b.bulb(x,y-.076,z*1.12,.043,0xffbf55,1.32)
+  }
+  for(let k=0;k<8;k++){
+   let a=k*pi/4;
+   b.rod(brass,[.89,1.055,z*1.083],[.89+.32*cos(a),1.055+.32*sin(a),z*1.083],.054,-1,6,.009)
+  }
+ }
+ b.rod(brass,[-1.66,1.272,-.81],[-1.66,1.272,.81],.055,-1);
+ b.rod(brass,[1.76,1.78,-.84],[1.76,1.78,.84],.055,-1);
+ const frontTrim=group(parkedSleigh,-1.66,.937,0);
+ frontTrim.rotation.y=-pi/2;
+ const greenery=new Batch();
+ wreath(greenery,0,0,0,.294);
+ greenery.done(frontTrim);
+ // Oversized sack, Santa's cap on the seat and ribboned parcels.
+ b.egg(0x851324,1.083,1.531,.152,.596,.795,.599);
+ b.cyl(0x9e1521,1.15,2.327,.152,.334,.363,.089);
+ b.tor(brass,1.15,2.216,.152,.186,.041,-1,[pi/2,0,0]);
+ for(let [x,y,z,w,col] of [[.82,1.788,-.43,.535,0x11684b],[1.298,1.934,-.39,.426,0xc24a23],[.68,2.18,-.35,.349,0xe99e35]]){
+  b.box(col,x,y,z,w,w,w);
+  b.box(cream,x,y,z,.085,w+.011,w+.011);
+  b.box(cream,x,y,z,w+.011,w+.011,.085);
+  bow(b,x,y+w*.54,z,w*.21)
+ }
+ b.egg(cream,-.415,1.052,-.184,.329,.107,.32);
+ b.rod(0xe51b24,[-.415,1.09,-.184],[-.2,1.493,-.194],.301,0,12,.084);
+ b.rod(0xe51b24,[-.2,1.49,-.194],[-.074,1.291,-.45],.098,0,8,.034);
+ b.egg(cream,-.074,1.291,-.45,.118);
+ b.done(parkedSleigh)
+}
+makeParkedSleigh();

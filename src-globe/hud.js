@@ -73,13 +73,15 @@ function intro(t){
  comet(t/1.27,q=>[x+120*sin(2*pi*q),y-q*H*.56])}
 }
 const sleighExit=8.94;
+// Front bumper crosses the garage threshold at x = -9.5.
+const parkingCue=22.85;
 function message(t){
  title(t,1.62,4.78,()=>{txt('This Christmas…',H*.209,46,'italic','gold');rule(H*.278)});
  title(t,4.83,sleighExit,()=>{txt('Who needs',H*.161,46);txt('a sleigh?',H*.236,74,'italic','gold')});
  title(t,9,11.87,()=>{txt('First stop…',H*.21,56,'italic','gold')});
  title(t,11.9,18,()=>{txt('Lagree Pilates',H*.163,61,'','gold');rule(H*.226);fade(step(t,12.45,13.3),()=>txt('Your classes are on me.',H*.274,30,'italic'))});
  title(t,18.08,21.84,()=>{txt('And the real',H*.153,42);txt('Christmas miracle?',H*.23,47,'italic','gold')});
- title(t,22.45,28.45,()=>{txt('Parking.',H*.164,79,'','gold');rule(H*.23);fade(step(t,22.99,23.79),()=>txt('That’s on me, too.',H*.28,34,'italic'))});
+ title(t,parkingCue,28.45,()=>{txt('Parking.',H*.164,79,'','gold');rule(H*.23);fade(step(t,parkingCue+.75,parkingCue+1.55),()=>txt('That’s on me, too.',H*.28,34,'italic'))});
  title(t,28.65,33.38,()=>{txt('My favorite place',H*.161,42);txt('in the world?',H*.23,54,'italic','gold')});
  title(t,33.37,99999,()=>{txt('Right next to you.',H*.122,31,'italic');rule(H*.169);
  fade(step(t,34.4,35.25),()=>{txt('Merry Christmas,',H*.219,42,'','gold');txt('Monique.',H*.285,56,'italic','gold');txt('Love you stinker.',H*.829,32,'italic')})});
@@ -95,9 +97,14 @@ const taps=[];
 const descriptions=[
  [0,'A golden seal opens.'],[2,'This Christmas… A walker slips. Their partner reaches down.'],
  [5,'Who needs a sleigh? Santa flies above a black 2023 Prius in the snowy village.'],
- [9,'First stop…'],[12,'Lagree Pilates. Your classes are on me.'],[18,'And the real Christmas miracle?'],[22.5,'Parking. That’s on me, too.'],[28.7,'My favorite place in the world?'],[33.4,'Right next to you.'],[34.7,'Merry Christmas, Monique. Love you stinker. Swipe to turn the globe.']
+ [9,'First stop…'],[12,'Lagree Pilates. Your classes are on me.'],
+ [18,'And the real Christmas miracle? The Prius turns right onto a snowy street.'],
+ [parkingCue,'Parking. That’s on me, too. Another right into the garage, then an end spot beside Santa’s sleigh.'],
+ [28.7,'My favorite place in the world?'],[33.4,'Right next to you.'],[34.7,'Merry Christmas, Monique. Love you stinker. Swipe to turn the globe.']
 ];
-let prev=0,lastCue='',lastT=0,perfFrames=0,perfTime=0;
+// The story waits at each gift. The ambient clock keeps snow and lights moving.
+const giftStops=[16.75,27.85];
+let nextGift=0,prev=0,lastCue='',lastT=0,perfFrames=0,perfTime=0;
 function live(t){let line=descriptions.filter(item=>t>=item[0]).pop()?.[1];if(line&&line!==lastCue){$('spoken').textContent=line;lastCue=line}}
 function now(){return performance.now()*.001}
 function update(ms){
@@ -107,28 +114,39 @@ function update(ms){
  if(mode==='run'&&lastT>1.9&&lastT<24&&dt>0&&pix>.65){perfFrames++;perfTime+=dt;if(perfFrames===40){if(perfTime>1.72){pix*=.8;resizeGL()}perfTime=0;perfFrames=0}}
  if(mode!=='paused'){
   clock+=reduced?.4*dt:dt;
-  let t=mode==='ready'?-1:mode==='done'?39:now()-startTime;
+  let t=mode==='ready'?-1:mode==='done'?39:mode==='gift'?stopped:now()-startTime;
   if(mode==='run'){
    if(playing&&!music.paused&&music.currentTime>0&&abs(music.currentTime-t)>.1)t=music.currentTime,startTime=now()-t;
+   if(nextGift<giftStops.length&&t>=giftStops[nextGift]){
+    t=giftStops[nextGift++];
+    waitForTap(t,true)
+   }
    if(t>=39){mode='done';t=39;$('again').hidden=false;$('pause').hidden=true}
    live(t)
   }
-  if(mode==='run')clock=t+2;lastT=t;show(t)
+  lastT=t;show(t)
  }
  requestAnimationFrame(update)
 }
 function soundOn(){music.muted=quiet;let p=music.play();if(p)p.then(()=>{playing=true}).catch(()=>{playing=false})}
 function start(){
  if(mode==='run')return;
- if(mode!=='paused'){stopped=0;music.currentTime=0;lastCue='';desiredYaw=0;yaw=0}
- startTime=now()-stopped;mode='run';$('open').hidden=$('again').hidden=$('resume').hidden=true;$('pause').hidden=false;
+ if(mode==='ready'||mode==='done'){
+  nextGift=0;stopped=0;clock=2;music.currentTime=0;lastCue='';desiredYaw=0;yaw=0
+ }
+ startTime=now()-stopped;mode='run';$('open').hidden=$('again').hidden=$('resume').hidden=$('giftContinue').hidden=true;$('pause').hidden=false;
  soundOn()
 }
-function pause(){
- if(mode!=='run')return;stopped=lastT;mode='paused';music.pause();$('pause').hidden=true;$('resume').hidden=false;
+function waitForTap(t,atGift=false){
+ if(mode!=='run')return;
+ stopped=t;mode=atGift?'gift':'paused';music.pause();$('pause').hidden=true;
+ if(atGift)music.currentTime=stopped;
+ const button=$(atGift?'giftContinue':'resume');
+ button.hidden=false;
+ button.focus({preventScroll:true})
 }
-$('open').onclick=$('again').onclick=$('resume').onclick=start;
-$('pause').onclick=pause;
+$('open').onclick=$('again').onclick=$('resume').onclick=$('giftContinue').onclick=start;
+$('pause').onclick=()=>waitForTap(lastT);
 $('sound').onclick=()=>{
  quiet=!quiet;music.muted=quiet;
  $('sound').setAttribute('aria-label',quiet?'Turn music on':'Mute music');
@@ -137,5 +155,5 @@ $('sound').onclick=()=>{
  if(!quiet&&mode==='run'&&music.paused){music.currentTime=lastT;soundOn()}
 };
 c.addEventListener('pointerdown',e=>{let box=c.getBoundingClientRect();taps.push({x:(e.clientX-box.left)*W/box.width,y:(e.clientY-box.top)*H/box.height,t:clock});if(taps.length>6)taps.shift()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)waitForTap(lastT)});
 function load(im,url){return new Promise((yes,no)=>{im.onload=yes;im.onerror=no;im.src=url})}

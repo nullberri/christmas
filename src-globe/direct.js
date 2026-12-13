@@ -1,5 +1,6 @@
+uni.district={value:0};
 const streetMat=shader(vp,`
- varying vec3 P;uniform sampler2D mirrorMap;uniform vec2 resolution;uniform vec3 focus;uniform float end,light;
+ varying vec3 P;uniform sampler2D mirrorMap;uniform vec2 resolution,forward;uniform vec3 focus;uniform float end,light,district;
  float hash(vec2 p){vec3 h=fract(vec3(p.xyx)*.1031);h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);}
  float noise(vec2 p){vec2 i=floor(p);vec2 t=smoothstep(0.,1.,fract(p));return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+1.),t.x),t.y);}
  void main(){
@@ -13,16 +14,38 @@ const streetMat=shader(vp,`
  vec3 a=texture2D(mirrorMap,uv).rgb;
  vec3 col=vec3(.013,.021,.032)*(.45+n)+a*(.15+.24*n);
  col*=1.-.52*seam;
- float foot=length((p-focus.xz)*vec2(.36,.78));
+ vec2 delta=p-focus.xz;
+ vec2 car=vec2(dot(forward,delta),dot(vec2(-forward.y,forward.x),delta));
+ bool garage=district==1.&&p.x>=-9.5&&p.x<6.5&&p.y< -8.&&p.y> -28.6;
+ if(garage){
+  vec2 slab=abs(fract((p+vec2(0.,1.))/3.4)-.5);
+  float joint=smoothstep(.494,.5,max(slab.x,slab.y));
+  float pool=.5+.5*cos(p.x*1.3)*cos(p.y);
+  col=vec3(.06,.078,.097)*(.55+.4*n+.35*pool)*(1.-.45*joint)+a*(.075+.11*n);
+  col*=.36+.64*smoothstep(0.,1.4,p.y+28.6);
+  col*=.29+.71*smoothstep(.57,1.21,length((p-vec2(-5.1,-25.))*vec2(.81,.4)));
+ }
+ float foot=length(car*vec2(.36,.78));
  col*=.14+.86*smoothstep(.39,1.16,foot);
- float dx=focus.x-p.x-2.15;
- float h=abs(abs(p.y-focus.z)-.66);
+ float dx=car.x-2.15;
+ float h=abs(abs(car.y)-.66);
  float beam=exp(-2.*h*h/max(.025,.14+dx*.3))*smoothstep(-.21,.57,dx)*exp(-abs(dx)*.59);
  col+=vec3(.49,.79,1.)*beam*light*(.51+n)*(.78-.51*seam);
- col+=vec3(.55,.021,.005)*exp(-4.*h*h-abs(dx+4.55)*2.)*.55;
- col=mix(col,vec3(.113,.156,.218)*(.83+.096*n+.15*noise(p))*(.44+.56*smoothstep(0.,1.,1.-.2*(p.y-3.))),max(smoothstep(3.03,3.31,p.y+.33*n),smoothstep(1.43,1.72,-p.y+.23*n)));
- gl_FragColor=vec4(col,1.);}`,{mirrorMap:{value:refRT.texture},resolution:{value:new T.Vector2()}});
-const road=mesh(scene,new T.PlaneGeometry(104,38),streetMat,11,0,0);road.rotation.x=-pi/2;
+ col+=vec3(.55,.021,.005)*exp(-4.*h*h-abs(dx+4.55)*2.)*.55*light;
+ float snow=max(smoothstep(3.03,3.31,p.y+.33*n),smoothstep(1.43,1.72,-p.y+.23*n));
+ if(district==1.){
+  float lane=min(max(abs(p.y)-2.7,-18.6-p.x),max(abs(p.x+15.)-3.6,p.y-2.7));
+  lane=min(lane,max(abs(p.y+17.)-4.25,-15.-p.x));
+  snow=garage?0.:mix(snow,smoothstep(-.24,.07,lane+.32*n),smoothstep(5.,8.,-p.x));
+ }
+ if(district==2.)snow=smoothstep(3.26,3.59,abs(p.y-.88)+.24*n);
+ col=mix(col,vec3(.113,.156,.218)*(.83+.096*n+.15*noise(p))*(.44+.56*smoothstep(0.,1.,1.-.2*(p.y-3.))),snow);
+ if(district>0.){
+  vec2 sled=p-vec2(-1.7,district==1.?-25.:.88);
+  col*=.21+.79*smoothstep(.53,1.2,length(sled*vec2(.89,.45)));
+ }
+ gl_FragColor=vec4(col,1.);}`,{mirrorMap:{value:refRT.texture},resolution:{value:new T.Vector2()},forward:{value:new T.Vector2(-1,0)}});
+const road=mesh(scene,new T.PlaneGeometry(104,74),streetMat,11,0,-14);road.rotation.x=-pi/2;
 const globe=group(scene,0,4.25,-2.45),R=9.7;
 const glass=mesh(globe,new T.SphereGeometry(R,80,55,0,tau,0,2.043),shader(vp,`
  varying vec3 P,N;uniform float end;
@@ -51,19 +74,26 @@ function flurry(count,kind){
  let geo=new T.BufferGeometry(),xyz=[];
  for(let j=0;j<count;j++)xyz.push(rand(),rand(),rand());geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
  let mat=shader(`
- varying float opacity,phase;uniform float time,end,height,kind;uniform vec3 focus;
+ varying float opacity,phase;uniform float time,end,height,kind,district;uniform vec3 focus;
  void main(){vec3 p=position;
  float u=fract(p.y-time*(.025+.039*fract(p.z*61.)));
  vec3 x=vec3(fract(p.x-focus.x/25.)*25.-12.5+focus.x,16.*u-.34,p.z*21.-8.2);
+ if(district==1.)x.z=fract(p.z-focus.z/21.)*21.-8.2+focus.z;
  x.x+=.42*sin(1.04*time+p.x*83.)+.39*sin(u*6.+p.z*77.);
  if(kind>0.)x=vec3((p.x-.5)*98.,(p.y-.39)*87.,-16.-p.z*30.);
  vec4 pos=viewMatrix*vec4(x,1.);
  float d=length(x-vec3(0.,4.25,-2.45));
  phase=fract(p.z*64.);
- float a=mix(1.,1.-smoothstep(8.4,9.3,d),end);
+ float a=district==2.?end*(1.-smoothstep(8.4,9.3,d)):1.;
  opacity=a*min(1.,-pos.z*.21)*(.19+.71*phase)*(.82+.18*cos(time*2.+p.y*85.));
+ // Show distant snow through the open bays, keeping the covered aisle clear.
+ float size=1.;
+ if(district==1.){
+  if(x.x> -9.5&&x.z< -8.&&x.z> -28.6)opacity=0.;
+  if(x.z< -28.6)size=2.6;
+ }
  if(kind>0.)opacity=end*.128*(.3+.7*phase);
- gl_PointSize=kind>0.?max(2.,height*phase*.086):clamp(height*(.006+.028*phase)/max(.1,-pos.z),1.,18.);
+ gl_PointSize=kind>0.?max(2.,height*phase*.086):clamp(size*height*(.006+.028*phase)/max(.1,-pos.z),1.,18.);
  gl_Position=projectionMatrix*pos;
  }`,`varying float opacity,phase;uniform float kind;
  void main(){float d=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.1,1.,d));
@@ -81,60 +111,149 @@ c.addEventListener('pointercancel',()=>{drag=null;desiredYaw=0});
 function photo(t){
  // An eased dolly approach, chase, low front three-quarter view, storefront and crane.
  let u=clamp((t-.3)/10.93),x=37.5*(1-u)**1.56;
+ const travel=tripDistance(t),driving=t>=swingStart&&t<globePullback,finale=t>=globePullback;
+ const swing=step(t,swingStart,chaseStart);
+ // Open the cross street while the camera is still looking down the approach.
+ const crossStreet=t>=9&&t<globePullback;
+ const pose=driveToBay(travel);
+ if(t>=17.3)x=pose.x;
+ const z=pose.z;
  let dx,dz,cy,tx,ty,tz,fov=50;
  const q=(a,b)=>step(t,a,b);
- if(t<4.51){
-  let a=q(.6,4.61);
-  // Hold the higher angle until the couple clears the roof of the car.
-  dx=mix(8.74,7.86,a);dz=mix(4.84,3.39,a);cy=mix(4.55,1.28,q(2.6,4.61));ty=mix(2.31,1.81,a);tx=.62;tz=0
- }else if(t<9){
-  let a=q(4,9.95);dx=mix(-8.39,-7.25,a);dz=mix(7.13,9.86,a);cy=mix(1.07,2.36,a);ty=mix(2.22,2.492,a);tx=-.355;tz=.04;fov=51
- }else if(t<18){
-  let a=q(8.85,16.83);dx=mix(-7.25,2.68,a);dz=mix(9.86,15.04,a)+1.03*sin(a*pi);cy=mix(2.36,4.782,a);ty=mix(2.492,4.285,a);tx=-.355*(1-a);tz=-a*1.07;
- }else if(t<28.4){
-  let a=q(18,22.52),b=q(22.5,28.4);
-  dx=2.68-9.25*a-.62*b;dz=15.04-8.27*a+7.24*b;cy=4.782-3.28*a+1.16*b;ty=4.285-2.076*a+.948*b;tx=-2.43*a+1.99*b;tz=-1.07+.27*a
+ if(t<swingStart){
+  // Hold the rear view through the slip, then orbit the moving car.
+  // Widen the radius at broadside to fit the entire Prius in portrait.
+  const rear=q(.6,4.61),front=q(4,9.95),orbit=q(3.12,6.35);
+  const rx=mix(8.74,7.86,rear),rz=mix(4.84,3.39,rear);
+  const fx=mix(-8.39,-7.25,front),fz=mix(7.13,9.86,front);
+  const angle=mix(Math.atan2(rz,rx),Math.atan2(fz,fx),orbit);
+  const pullBack=q(2.83,4)*(1-q(4.1,5.42));
+  const radius=mix(Math.hypot(rx,rz),Math.hypot(fx,fz),orbit)+2.9*sin(pi*orbit)+.92*pullBack;
+  const arrival=q(8.65,9.72),shop=q(8.85,swingStart);
+  dx=mix(radius*cos(angle),mix(-7.25,2.68,shop),arrival);
+  dz=mix(radius*sin(angle),mix(9.86,15.04,shop)+1.03*sin(shop*pi),arrival);
+  const height=mix(4.55,1.28,q(2.6,4.61)),target=mix(2.31,1.81,rear);
+  cy=mix(mix(height,mix(1.07,2.36,front),orbit),mix(2.36,4.782,shop),arrival);
+  ty=mix(mix(target,mix(2.22,2.492,front),orbit),mix(2.492,4.285,shop),arrival);
+  tx=mix(.62,-.24,orbit)*(1-shop)-.15*pullBack+.21*q(8.8,11)*(1-q(11.4,14));
+  tz=mix(.04*orbit,-1.07*shop,arrival);
+  fov=50+orbit*(1-arrival)
+ }else if(driving){
+  const widen=q(25.45,giftStops[1])*(1-q(giftStops[1],globePullback));
+  fov=mix(50,54,swing)+3.5*widen;
+  garageCamera(t,travel,x,z,swing)
  }else{
-  let a=q(28.4,33.3);
-  dx=mix(-7.19,0,a);dz=mix(14.01,-2.45+53.8,a);cy=mix(2.662,7.3,a);
-  tx=mix(-.44,0,a);ty=mix(3.157,6.254,a);tz=mix(-.8,-2.45,a)
+  // Start the crane move at the exact end of the garage camera path.
+  const a=q(globePullback,33.3);
+  fov=mix(54,50,a);
+  eye.position.copy(parkedEye).lerp(V(0,7.3,53.8-2.45-globeShift),a);
+  look.copy(parkedLook).lerp(V(0,6.254,-2.45-globeShift),a)
  }
  let widthFix=(.4614/eye.aspect);eye.fov=2*Math.atan(Math.tan(fov*pi/360)*max(1,widthFix))*180/pi;
  eye.updateProjectionMatrix();
- const s=q(28.78,30.14),zoom=q(28.4,33.3);
- uni.end.value=s;uni.time.value=clock;uni.focus.value.set(x,0,0);
+ const zoom=q(globePullback,33.3);
+ uni.end.value=0;uni.time.value=clock;uni.focus.value.set(x,0,z);
+ uni.district.value=crossStreet?1:0;
+ streetMat.uniforms.forward.value.set(-cos(pose.angle),sin(pose.angle));
  uni.warm.value=1-.65*q(10.28,11.48)+.65*q(11.69,12.17);
- let blink=exp(-(((t-21.369)*18)**2))+exp(-(((t-21.618)*18)**2));
- uni.light.value=1-q(20.5,21.05)+blink;headlights.visible=uni.light.value>.22;
+ const lightsOn=t<giftStops[1];
+ uni.light.value=lightsOn?1:0;
+ runningLights.visible=lightsOn;
+ plate.material.color.setScalar(lightsOn?.78:.32);
  reveal.scale.x=max(.0001,1-q(11.73,12.18));reveal.visible=t<12.18;inside.userData.nameplate.visible=t>11.97;
- vehicle.position.set(x,.005,0);
+ vehicle.position.set(x,.005,z);
+ vehicle.rotation.y=pose.angle;
+ approach.visible=t<9;
+ crossRoad.visible=crossStreet;
+ // At the corner the garage is beyond the right edge of the camera.
+ district.visible=t>=chaseStart&&!finale;
+ inside.visible=!driving||travel<24;
+ parkedSleigh.visible=district.visible||finale;
+ parkedSleigh.position.set(-1.7,0,bayZ);
  animateVillage(t);
  sleighPass(t);
- for(let w of wheels)w.rotation.z=-x/.349;
- vehicle.rotation.z=.003*sin(x*2)-.009*q(9,10.6)*(1-q(10.6,11.66));
- sign.visible=t>17.9;sign.position.y=-3.3*(1-q(18.39,20.18));board.rotation.y=pi*(1-q(21.97,22.75))+.18*sin((t-22.75)*12)*q(22.7,22.82)*(1-q(22.82,23.64));
- globe.visible=s>.01;outside.visible=s<.6;outside.position.y=-16*step(s,0,.6);
+ for(let w of wheels){
+  w.rotation.z=(travel-(t<17.3?x:0))/.349;
+  w.rotation.y=w.position.x<0?pose.steer:0
+ }
+ vehicle.rotation.z=.003*sin(x*2)*(1-q(27,27.8))-.009*q(9,10.6)*(1-q(10.6,11.66))
+  +.012*q(17.3,17.9)*(1-q(18.45,19))-.012*q(brakeStart,27.62)*(1-q(27.71,28.1));
+ rightSignal.visible=((t>=19&&t<21.1)||(t>=21.62&&t<23.52))&&mod(t-19,.65)<.34;
+ leftSignal.visible=t>=24.24&&t<26.68&&mod(t-24.24,.65)<.34;
+ braking.visible=t>=brakeStart&&lightsOn;
+ globe.visible=false;outside.visible=t<20;
  if(t<.3){desiredYaw=0;yaw=0}
  yaw+=(desiredYaw-yaw)*.12;
  let a=zoom*(.158*sin((t-31)*.57))+Math.max(-.23,Math.min(.23,yaw))*(1-zoom)+zoom*yaw;
- let v=V(dx-tx,cy-ty,dz-tz).applyAxisAngle(V(0,1,0),a);
- look.set(x+tx,ty,tz);eye.position.copy(look).add(v);eye.lookAt(look);eye.updateMatrixWorld();
+ if(t<swingStart){
+  eye.position.set(x+dx,cy,dz);look.set(x+tx,ty,tz)
+ }
+ // Allow extra distance when a drag reveals the side of the car early.
+ const dragRoom=.21*(1-q(3.2,5.6))*(min(0,a)/.23)**2;
+ eye.position.sub(look).multiplyScalar(1+dragRoom).applyAxisAngle(V(0,1,0),a*(1-.64*swing*(1-zoom))).add(look);
+ if(driving)eye.position.x=max(-18.36,eye.position.x);
+ eye.lookAt(look);eye.updateMatrixWorld();
  dome.position.copy(eye.position)
 }
-function paint(t){
- photo(t);trace(t);
+// Move the camera and the two parked models together. This preserves their
+// screen coordinates, including any drag, as the garage becomes the globe.
+function enterGlobe(){
+ for(const p of [eye.position,look,dome.position,vehicle.position,parkedSleigh.position,uni.focus.value])p.z+=globeShift;
+ eye.updateMatrixWorld();
+ district.visible=crossRoad.visible=false;
+ inside.visible=globe.visible=true;
+ uni.district.value=2;uni.end.value=1
+}
+// Layer 1 lets us draw the pair once after blending the scenery. Keep
+// both models in each floor reflection, even during the dissolve.
+const pairLayer=1,garageView=makeRT();
+const dissolve=shader(quadVert,`
+ varying vec2 v;uniform sampler2D garage;uniform float opacity;
+ void main(){gl_FragColor=vec4(texture2D(garage,v).rgb,opacity);}`,
+ {garage:{value:garageView.texture},opacity:{value:1}},
+ {transparent:true,depthTest:false,depthWrite:false});
+function renderWorld(target,backgroundOnly=false){
  const weight=uni.height.value;
- streetMat.uniforms.resolution.value.set(buffer.width,buffer.height);
  mirror.copy(eye);mirror.position.y*=-1;mirror.lookAt(look.x,-look.y,look.z);
  road.visible=globe.visible=flakes.visible=false;uni.height.value=weight*.5;
  renderer.setRenderTarget(refRT);renderer.render(scene,mirror);
  road.visible=flakes.visible=true;globe.visible=uni.end.value>.01;uni.height.value=weight;
- renderer.setRenderTarget(buffer);renderer.render(scene,eye);
+ if(backgroundOnly){
+  vehicle.visible=parkedSleigh.visible=false;
+  if(globe.visible)glass.visible=flakes.visible=false
+ }
+ renderer.setRenderTarget(target);renderer.render(scene,eye);
+ if(backgroundOnly)vehicle.visible=parkedSleigh.visible=glass.visible=flakes.visible=true
+}
+function paint(t){
+ photo(t);trace(t);
+ streetMat.uniforms.resolution.value.set(buffer.width,buffer.height);
+ const blend=step(t,globeFade,globePullback);
+ if(blend>0&&blend<1){
+  garageView.setSize(buffer.width,buffer.height);
+  renderWorld(garageView,true);
+  enterGlobe();
+  renderWorld(buffer,true);
+  // Preserve the incoming depth buffer for the tires, runners and snow.
+  renderer.autoClear=false;
+  dissolve.uniforms.opacity.value=1-blend;
+  quad.material=dissolve;renderer.render(screen,orth);
+  uni.end.value=blend;
+  eye.layers.set(pairLayer);renderer.render(scene,eye);eye.layers.set(0);
+  renderer.autoClear=true
+ }else{
+  if(blend===1)enterGlobe();
+  renderWorld(buffer)
+ }
  quad.material=bright;renderer.setRenderTarget(blurRT);renderer.render(screen,orth);
  quad.material=film;renderer.setRenderTarget(null);renderer.render(screen,orth)
 }
 function prepare(){
- resizeGL();new ResizeObserver(resizeGL).observe($('film'));vehicle.visible=globe.visible=road.visible=flakes.visible=false;
+ for(const object of [vehicle,parkedSleigh,glass,flakes])object.traverse(child=>child.layers.enable(pairLayer));
+ resizeGL();new ResizeObserver(()=>{
+  resizeGL();
+  if(mode==='paused')show(lastT)
+ }).observe($('film'));vehicle.visible=globe.visible=road.visible=flakes.visible=false;
  probe.position.set(0,1.09,0);probe.update(renderer,scene);
  vehicle.visible=road.visible=flakes.visible=true;paint(0);
 }

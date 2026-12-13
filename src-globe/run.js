@@ -8,14 +8,14 @@ function show(t){
   rect(0,0,W,H*.411,lin(0,H*.411,`rgba(0,16,16,${.933-.61*sky})`,`rgba(0,23,22,${.91-.19*sky})`,'#001617bd','#00151600'));
   if(t>0){
    message(t);
-   for(let [time,target] of [[12,V(0,3.38,-3.42)],[22.51,V(-2.91,2.314,-1.33)]]){
-    let pos=target.project(eye),x=(pos.x+1)*W/2,y=(1-pos.y)*H/2;
-    burst(x,y,(t-time)/2.2,191,244);
-    if(time>20)comet((t-time+2.32)/2.32,q=>[mix(mid,x,q)+145*sin(q*2*pi)*(1-q),mix(H*.35,y,q)+sin(q*pi)*47])
+   if(t>=12&&t<14.2){
+    let pos=V(0,3.38,-3.42).project(eye);
+    burst((pos.x+1)*W/2,(1-pos.y)*H/2,(t-12)/2.2,191,244)
    }
+   burst(mid,H*.56,(t-globePullback+.28)/1.9,214,350);
    if(t<1.6)fade(1-step(t,.6,1.58),()=>intro(t));
-   for(let i of [1.25,4.51,12,22.51,29.68])fade(.36*exp(-abs(t-i)*8),()=>rect(0,0,W,H,'#ffdfab'));
-   snow(clock,126);
+   for(let i of [1.25,12])fade(.36*exp(-abs(t-i)*8),()=>rect(0,0,W,H,'#ffdfab'));
+   fade(1-step(t,22.6,23.55)+step(t,globeFade,globePullback),()=>snow(clock,126));
    if(t<30)fade(1-step(t,28,30),()=>rect(0,H*.777,W,.225*H,lin(H*.777,H,'#01101500','#02171b8c','#001919eb')));
    fade(step(t,30.9,31.7)*(1-step(t,33.45,34.31)),()=>label('SWIPE TO TURN THE GLOBE',H*.874,mid,11,'#ffdfa3',1.94));
    if(t>36)fade(step(t,36.3,37.1)*(1-step(abs(desiredYaw),.1,1)),()=>label('SWIPE TO TURN THE GLOBE',H*.875,mid,10,'#ffdfa3',1.8));

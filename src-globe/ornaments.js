@@ -36,7 +36,7 @@ function pane(which){
 }
 const paneMats=[pane(0),pane(1)];
 function interior(b,x,y,z,w,h){
- let parent=b.isCenter?inside:outside;
+ let parent=b.interiorParent||(b.isCenter?inside:outside);
  mesh(parent,new T.PlaneGeometry(w-.038,h-.065),paneMats[x>0?0:1],x,y,z+.171);
 }
 function cascade(b,x,y,z,w){
