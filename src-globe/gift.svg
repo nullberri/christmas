@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="pine" cx=".45" cy=".35" r=".76">
+      <stop stop-color="#19736a"/><stop offset=".7" stop-color="#043539"/><stop offset="1" stop-color="#021618"/>
+    </radialGradient>
+    <linearGradient id="paper" x2=".75" y2="1">
+      <stop stop-color="#ff5847"/><stop offset=".55" stop-color="#dc112e"/><stop offset="1" stop-color="#9a0623"/>
+    </linearGradient>
+    <linearGradient id="lid" x2=".12" y2="1">
+      <stop stop-color="#ff7561"/><stop offset=".23" stop-color="#ff4637"/><stop offset="1" stop-color="#d70826"/>
+    </linearGradient>
+    <linearGradient id="gold">
+      <stop stop-color="#f5a021"/><stop offset=".24" stop-color="#ffe884"/><stop offset=".65" stop-color="#ffc339"/><stop offset="1" stop-color="#e9890d"/>
+    </linearGradient>
+    <linearGradient id="silk" x1=".18" y1="0" x2=".75" y2=".95">
+      <stop stop-color="#fff6b4"/><stop offset=".32" stop-color="#ffde56"/><stop offset=".65" stop-color="#ef8a0a"/><stop offset="1" stop-color="#ffcd41"/>
+    </linearGradient>
+    <g id="loop">
+      <path fill="url(#silk)" d="M254 178C225 40 118 33 108 118Q99 192 254 194Z"/>
+      <path fill="#a84206" d="M227 169C199 110 134 101 132 133S185 166 227 169Z"/>
+      <path fill="#ffbb22" d="M133 131Q133 165 227 169Q145 180 133 144Z"/>
+      <path fill="#fff5b0" d="M112 128C110 68 183 40 229 120C173 49 118 87 112 128Z"/>
+    </g>
+    <path id="star" d="M0-30C4-7 6-5 24 0C6 4 4 7 0 30C-4 7-6 4-24 0C-6-5-4-7 0-30Z"/>
+  </defs>
+  <path fill="url(#pine)" d="M0 0H512V512H0Z"/>
+  <g fill="#fff0ac">
+    <use href="#star" transform="translate(70 135) scale(.74)"/>
+    <use href="#star" transform="translate(433 99)"/>
+    <use href="#star" transform="translate(286 70) scale(.51)"/>
+    <circle cx="98" cy="80" r="5"/><circle cx="454" cy="161" r="6"/>
+  </g>
+  <rect x="88" y="219" width="336" height="236" rx="32" fill="#001a20" opacity=".65"/>
+  <rect x="88" y="210" width="336" height="232" rx="27" fill="url(#paper)"/>
+  <path fill="url(#gold)" d="M215 227H297V442H215Z"/>
+  <path fill="#610417" opacity=".42" d="M88 246H424V277H88Z"/>
+  <use href="#loop"/><use href="#loop" transform="translate(512) scale(-1 1)"/>
+  <rect x="218" y="132" width="76" height="67" rx="28" fill="url(#gold)"/>
+  <rect x="61" y="179" width="390" height="80" rx="19" fill="url(#lid)"/>
+  <path fill="url(#gold)" d="M210 179H302V259H210Z"/>
+  <path fill="#fff8bf" opacity=".55" d="M70 192Q73 180 85 180H427Q438 180 442 192Q437 187 427 187H85Q75 187 70 192Z"/>
+  <g fill="#fff7ba">
+    <use href="#star" transform="translate(151 322) scale(.71)"/>
+    <use href="#star" transform="translate(372 392) scale(.58)"/>
+    <use href="#star" transform="translate(424 184) scale(.94)"/>
+  </g>
+</svg>

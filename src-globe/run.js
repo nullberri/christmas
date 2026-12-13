@@ -25,3 +25,6 @@ function show(t){
  while(taps.length&&clock-taps[0].t>1.15)taps.shift()
 }
 load(seal,'seal.jpg').then(()=>{prepare();show(-1);$('open').disabled=false;$('load').hidden=true;requestAnimationFrame(update)});
+if('serviceWorker' in navigator && isSecureContext && location.protocol!=='file:'){
+ navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline card unavailable',err))
+}

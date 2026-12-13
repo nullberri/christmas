@@ -3,7 +3,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#041818">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Christmas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<script>
+const demo=new URLSearchParams(location.search).get('Demo')==='true';
+if(demo){
+ document.querySelector('link[rel="manifest"]').href='./demo.webmanifest';
+ document.querySelector('meta[name="apple-mobile-web-app-title"]').content='Christmas Demo';
+}
+</script>
 <title>A Christmas surprise for Monique</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#021010;color:#ffefd4;font-family:Georgia,serif}

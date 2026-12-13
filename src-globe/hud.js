@@ -72,7 +72,6 @@ function intro(t){
  if(t>=0){burst(x,y,t/1.78,280,566);glow(x,y,830*u,u*.83,1);
  comet(t/1.27,q=>[x+120*sin(2*pi*q),y-q*H*.56])}
 }
-const demo=new URLSearchParams(location.search).get('Demo')==='true';
 const signOff=demo?'Love you, Monique.':'Love you stinker.';
 const sleighExit=8.94;
 // Front bumper crosses the garage threshold at x = -9.5.
