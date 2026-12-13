@@ -215,12 +215,21 @@ function waitForTap(t,atGift=false){
 }
 $('open').onclick=$('again').onclick=$('resume').onclick=$('giftContinue').onclick=start;
 $('pause').onclick=()=>waitForTap(lastT);
-$('sound').onclick=()=>{
- quiet=!quiet;music.muted=quiet;
+// Demo and the regular card share the same preference on this device.
+const muteKey='christmas-snowglobe.muted';
+function applyMute(){
+ music.muted=quiet;
  if(lockOutput)lockOutput.gain.value=quiet?0:1;
  $('sound').setAttribute('aria-label',quiet?'Turn music on':'Mute music');
  $('sound').setAttribute('aria-pressed',quiet);
  $('wave').setAttribute('d',quiet?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8M19 5q7 7 0 14');
+}
+try{quiet=localStorage.getItem(muteKey)==='true'}catch{ /* Storage may be disabled. */ }
+applyMute();
+$('sound').onclick=()=>{
+ quiet=!quiet;
+ applyMute();
+ try{localStorage.setItem(muteKey,String(quiet))}catch{ /* Keep the choice for this session. */ }
  if(!quiet&&mode!=='ready'&&mode!=='paused')soundOn()
 };
 c.addEventListener('pointerdown',e=>{if(santaStory||onSleigh(e))return;let box=c.getBoundingClientRect();taps.push({x:(e.clientX-box.left)*W/box.width,y:(e.clientY-box.top)*H/box.height,t:clock});if(taps.length>6)taps.shift()});

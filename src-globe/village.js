@@ -174,6 +174,7 @@ sleigh.scale.setScalar(.36);
   b.rod(coat,[1.65,.39,s*.33],[1.1,.27,s*.34],.16);
   b.egg(fur,1.12,.27,s*.34,.086,.17,.17);
   b.egg(ink,1,.29,s*.34,.143);
+  b.line(0xbc8845,[[1,.29,s*.34],[.36,.13,s*.22],[-.97,.25,s*.16],[-1.86,.02,s*.16],[-2.84,.36,s*.16]],.029)
  }
  b.done(sleigh)
 }
@@ -203,8 +204,7 @@ function reindeer(x,y,lead,parent){
  b.done(deer);
  return {deer,legs}
 }
-// Two pairs in both shots. Stagger the partners just enough to distinguish
-// their silhouettes from the side, with one red nose in the lead pair.
+// Santa's close-up flight and landing show both partners in each pair.
 function hitchTeam(parent,near,spacing,width,stagger){
  const team=[];
  for(const side of [-1,1]){
@@ -235,7 +235,8 @@ function tightenTraces(team,handX,handY,handWidth){
   line.quaternion.setFromUnitVectors(upAxis,dir.normalize())
  }
 }
-const team=hitchTeam(sleigh,.68,2.18,.68,.23);
+// In the distant side view, one silhouette represents each pair.
+const team=[reindeer(-2.36,.12,true,sleigh),reindeer(-.55,0,false,sleigh)];
 function sleighPass(t){
  sleigh.visible=t>=5.05&&t<sleighExit;
  if(!sleigh.visible)return;
@@ -245,10 +246,9 @@ function sleighPass(t){
  const vx=-8.45-1.04*d,vy=-.25-1.1*d,vz=-4.45+1.6*d;
  sleigh.rotation.set(.18*sin(2*d),Math.atan2(vz,-vx),Math.atan2(-vy,Math.hypot(vx,vz)),'YZX');
  for(let i=0;i<team.length;i++){
-  const {deer,legs,front,side}=team[i],phase=t*7.8-i*1.1;
-  deer.position.y=(front?.19:0)+side*.12+.085*sin(phase);
+  const {deer,legs}=team[i],phase=t*7.8-i*1.1;
+  deer.position.y=.12*(1-i)+.085*sin(phase);
   deer.rotation.z=.09*cos(phase);
   for(let {leg,s,end} of legs)leg.rotation.z=end*(.31*sin(phase+s*.64)+.14*s)
  }
- tightenTraces(team,1,.29,.34)
 }
