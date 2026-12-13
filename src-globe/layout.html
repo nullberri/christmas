@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#041818">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>A Christmas surprise for Monique</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#021010;color:#ffefd4;font-family:Georgia,serif}
+body{display:grid;place-items:center;height:100dvh}
+main{width:min(100%,62dvh);height:100%;position:relative;overflow:hidden;isolation:isolate;touch-action:manipulation;-webkit-user-select:none;user-select:none;background:#031b1c}
+canvas{width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:2px solid #ffe79a;outline-offset:-3px}
+[hidden]{display:none!important}
+#open{position:absolute;inset:0;width:100%;height:100%}
+#controls{position:absolute;right:9px;top:max(9px,env(safe-area-inset-top));display:flex;gap:1px;z-index:2}
+#controls button{display:grid;place-items:center;width:44px;height:44px;padding:9px;color:#f8daaa}
+svg{height:19px;width:19px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#again,#resume{position:absolute;left:50%;transform:translateX(-50%);bottom:max(5%,env(safe-area-inset-bottom));border:1px solid #f6d49977;margin:0 auto;font:11px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;border-radius:25px;padding:14px 22px;color:#ffe3b4;background:#021c1bd9;white-space:nowrap;min-height:44px}
+#resume{bottom:46%;font-size:14px}
+#spoken{position:absolute;left:-10000px}
+
+#hud{position:absolute;inset:0;touch-action:none}
+#again{bottom:max(3.2%,env(safe-area-inset-bottom))}
+#load{position:absolute;inset:0;display:grid;place-content:center;font:italic 22px Georgia;line-height:1.5;text-align:center;padding:22px;color:#ffdfa1;background:#041919}
+</style></head>
+<body>
+<main id="film">
+<canvas id="world"></canvas><canvas id="hud" aria-label="Monique’s Christmas surprise. A snowy drive through a miniature village." role="img"></canvas>
+<button id="open" aria-label="Open Monique’s Christmas envelope with music" disabled></button>
+<div id="controls">
+<button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg></button>
+<button id="sound" aria-label="Mute music" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="wave" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+</div>
+<button id="resume" hidden>Continue</button>
+<button id="again" hidden>Play again</button>
+<div id="spoken" aria-live="polite">A Christmas surprise for Monique. Tap the seal to open.</div>
+<audio id="music" preload="auto" playsinline src="music.mp3"></audio>
+<div id="load">Lighting the village…</div></main>
+<script>window.addEventListener('error',()=>{let m=document.getElementById('load');if(!m.hidden)m.textContent='The 3D scene couldn’t start. Try opening it in Safari with WebGL enabled.'});/* JS */</script></body></html>

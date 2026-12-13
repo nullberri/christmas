@@ -1,0 +1,25 @@
+function show(t){
+ g.clearRect(0,0,W,H);
+ if(t<0){intro(-1)}
+ else{
+  paint(t);
+  rect(0,0,W,H*.411,lin(0,H*.411,'#001010ee','#001716e8','#001617bd','#00151600'));
+  if(t>0){
+   message(t);
+   for(let [time,target] of [[12,V(0,3.38,-3.42)],[22.51,V(-2.91,2.314,-1.33)]]){
+    let pos=target.project(eye),x=(pos.x+1)*W/2,y=(1-pos.y)*H/2;
+    burst(x,y,(t-time)/2.2,191,244);
+    if(time>20)comet((t-time+2.32)/2.32,q=>[mix(mid,x,q)+145*sin(q*2*pi)*(1-q),mix(H*.35,y,q)+sin(q*pi)*47])
+   }
+   if(t<1.6)fade(1-step(t,.6,1.58),()=>intro(t));
+   for(let i of [1.25,4.51,12,22.51,29.68])fade(.36*exp(-abs(t-i)*8),()=>rect(0,0,W,H,'#ffdfab'));
+   snow(clock,126);
+   if(t<30)fade(1-step(t,28,30),()=>rect(0,H*.777,W,.225*H,lin(H*.777,H,'#01101500','#02171b8c','#001919eb')));
+   fade(step(t,30.9,31.7)*(1-step(t,33.45,34.31)),()=>label('SWIPE TO TURN THE GLOBE',H*.874,mid,11,'#ffdfa3',1.94));
+   if(t>36)fade(step(t,36.3,37.1)*(1-step(abs(desiredYaw),.1,1)),()=>label('SWIPE TO TURN THE GLOBE',H*.875,mid,10,'#ffdfa3',1.8));
+  }
+ }
+ for(let q of taps)burst(q.x,q.y,(clock-q.t)/1.1,53,97);
+ while(taps.length&&clock-taps[0].t>1.15)taps.shift()
+}
+load(seal,'seal.jpg').then(()=>{prepare();show(-1);$('open').disabled=false;$('load').hidden=true;requestAnimationFrame(update)});
