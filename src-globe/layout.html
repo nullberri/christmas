@@ -27,6 +27,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 button:focus-visible{outline:2px solid #ffe79a;outline-offset:-3px}
 [hidden]{display:none!important}
 #open,#giftContinue{position:absolute;inset:0;width:100%;height:100%}
+#open:disabled{cursor:default}
+#ride{position:absolute;transform:translate(-50%,-50%);border-radius:45%;pointer-events:none}
 #controls{position:absolute;right:9px;top:max(9px,env(safe-area-inset-top));display:flex;gap:1px;z-index:2}
 #controls button{display:grid;place-items:center;width:44px;height:44px;padding:9px;color:#f8daaa}
 svg{height:19px;width:19px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
@@ -40,7 +42,7 @@ svg{height:19px;width:19px;stroke:currentColor;fill:none;stroke-width:1.55;strok
  @keyframes prompt-in{from{opacity:0;transform:translate(-50%,6px)}}
 }
 #resume{bottom:46%;font-size:14px}
-#spoken{position:absolute;left:-10000px}
+#spoken,#countdown{position:absolute;left:-10000px}
 
 #hud{position:absolute;inset:0;touch-action:none}
 #again{bottom:max(3.2%,env(safe-area-inset-bottom))}
@@ -50,6 +52,7 @@ svg{height:19px;width:19px;stroke:currentColor;fill:none;stroke-width:1.55;strok
 <main id="film">
 <canvas id="world"></canvas><canvas id="hud" aria-label="Monique’s Christmas surprise. A snowy drive through a miniature village." role="img"></canvas>
 <button id="open" aria-label="Open Monique’s Christmas envelope with music" disabled></button>
+<button id="ride" aria-label="Fly with Santa" hidden></button>
 <div id="controls">
 <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg></button>
 <button id="sound" aria-label="Mute music" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="wave" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
@@ -57,7 +60,8 @@ svg{height:19px;width:19px;stroke:currentColor;fill:none;stroke-width:1.55;strok
 <button id="resume" hidden>Continue</button>
 <button id="giftContinue" hidden><span>Tap to continue</span></button>
 <button id="again" hidden>Play again</button>
-<div id="spoken" aria-live="polite">A Christmas surprise for Monique. Tap the seal to open.</div>
-<audio id="music" preload="auto" playsinline src="music.mp3"></audio>
+<div id="spoken" aria-live="polite"></div>
+<div id="countdown" role="timer" hidden></div>
+<audio id="music" preload="auto" playsinline loop src="music.mp3"></audio>
 <div id="load">Lighting the village…</div></main>
 <script>window.addEventListener('error',()=>{let m=document.getElementById('load');if(!m.hidden)m.textContent='The 3D scene couldn’t start. Try opening it in Safari with WebGL enabled.'});/* JS */</script></body></html>

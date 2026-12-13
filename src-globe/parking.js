@@ -1,55 +1,82 @@
-// Distances are measured along the rear axle's path. Two rights take the
-// Prius from the shop to the garage aisle. The last left lines up the end bay.
+// Rear-axle path. The same straight and circular segments set the steering,
+// street edges, pedestrian positions and camera headings. Distances in metres.
 const district=group(scene),parkedSleigh=group(scene);
 const swingStart=16.83,chaseStart=19.55,globeFade=28.12,globePullback=29.68;
 district.visible=parkedSleigh.visible=false;
 const rearAxle=centers[1],corner=5.5,parkingRadius=4.5;
-const firstTurn=9.5+rearAxle,firstExit=firstTurn+corner*pi/2;
-const secondTurn=firstExit+6,secondExit=secondTurn+corner*pi/2;
-// Roll a little farther down the aisle before turning. The right mirror
-// ends at x=3.21, inside the near edge of the paint at x=3.3445.
-const bayOffset=.4,aisleRun=6.7+bayOffset;
-const intoBay=secondExit+aisleRun,straighten=intoBay+parkingRadius*pi/2;
-// Leave daylight between the nose and the wheel stop. At 4 m/s, each
-// extra second of linear braking takes 2 m off the approach.
+const legs=[];
+let axle={x:rearAxle,z:0,angle:0,d:0};
+function along(leg,d){
+ const {x,z,angle:a,radius:r}=leg;
+ if(!r)return {x:x-d*cos(a),z:z+d*sin(a),angle:a};
+ const angle=a+d/r;
+ return {x:x-r*(sin(angle)-sin(a)),z:z+r*(cos(a)-cos(angle)),angle}
+}
+function extend(length,radius=0){
+ const end=axle.d+length;
+ const leg={...axle,radius,end};
+ legs.push(leg);
+ axle={...along(leg,length),d:end};
+ return end
+}
+function arc(radius,degrees){return extend(radius*degrees*pi/180,radius)}
+const fork=extend(21.4),forkExit=arc(-5.5,-126); // Mateo
+const bend=extend(8.5),bendExit=arc(18.5,64);
+const molino=extend(6.5),molinoExit=arc(5.6,100);
+const garageTurn=extend(12.5);
+// As Molino comes into view, express the route in the original garage
+// coordinates. The entrance, parking manoeuvre and final shot stay fixed.
+const streetYaw=-pi/2-axle.angle;
+const streetOffset=V(-15,0,-11.5).sub(V(axle.x,0,axle.z).applyAxisAngle(V(0,1,0),streetYaw));
+const garageExit=arc(-corner,-90);
+const bayOffset=.4,intoBay=extend(6.7+bayOffset),straighten=arc(parkingRadius,90);
 const stopShort=.55,brakeDuration=1.25+stopShort/2,brakeStart=27.8-brakeDuration;
-const tripLength=straighten+3.5-rearAxle-stopShort;
-function driveProgress(t){
- // Integrate the speed ramps for takeoff, garage entry and braking.
+const tripLength=extend(3.5-rearAxle-stopShort);
+function pathAt(d,offset=0){
+ const leg=legs.find(l=>d<=l.end)||legs[legs.length-1];
+ const p=along(leg,d-leg.d);
+ p.x-=offset*sin(p.angle);p.z-=offset*cos(p.angle);
+ return p
+}
+function driveToBay(d,inDistrict){
+ let {x,z,angle}=pathAt(d),steer=0;
+ if(inDistrict){
+  const pos=V(x,0,z).applyAxisAngle(V(0,1,0),streetYaw).add(streetOffset);
+  x=pos.x;z=pos.z;angle+=streetYaw
+ }
+ for(const leg of legs)if(leg.radius){
+  steer+=Math.atan((rearAxle-centers[0])/leg.radius)*step(d,leg.d-.8,leg.d+.65)*(1-step(d,leg.end-.6,leg.end+.62))
+ }
+ return {x:x-rearAxle*cos(angle),z:z+rearAxle*sin(angle),angle,steer}
+}
+// Preserve the 6.55 -> 4 m/s garage deceleration and stop at the wheel block.
+function garageProgress(t){
  const ramp=(start,span)=>{
   const dt=max(0,t-start),u=min(span,dt);
   return u*u/(2*span)+dt-u
  };
- return 6.55*ramp(17.3,1.6)-2.55*ramp(22.5,2.1)-4*ramp(brakeStart,brakeDuration)
+ return 6.55*(t-22)-2.55*ramp(22.5,2.1)-4*ramp(brakeStart,brakeDuration)
 }
-const fullDrive=driveProgress(27.8);
-function tripDistance(t){
- if(t<17.3)return 0;
+const entryScale=(tripLength-bayOffset-garageTurn)/garageProgress(27.8);
+// Time, distance and speed at each bend. Ease off for the sharp turns and
+// the wave, then pick up the original garage speed on Molino.
+const pace=[
+ [17.3,0,0],[18.9,5.6,7],[21.3,fork,5],[23.8,forkExit,5.1],
+ [25.4,bend,4.9],[27,50,5.8],[29,bendExit,6.5],
+ [30.15,molino,5],[32.05,molinoExit,5.8],[22+extraDrive,garageTurn,6.55*entryScale]
+];
+function tripDistance(elapsed){
+ if(elapsed<=pace[0][0])return 0;
+ for(let i=1;i<pace.length;i++){
+  const [t1,d1,v1]=pace[i];
+  if(elapsed>=t1)continue;
+  const [t0,d0,v0]=pace[i-1],span=t1-t0,u=(elapsed-t0)/span;
+  return mix(d0,d1,sm(u))+span*u*(1-u)*((1-u)*v0-u*v1)
+ }
+ const t=elapsed-extraDrive;
  if(t>=27.8)return tripLength;
- const d=(tripLength-bayOffset)*driveProgress(t)/fullDrive;
- return d+bayOffset*step(d,secondExit,intoBay-bayOffset)
-}
-function driveToBay(distance){
- let x=rearAxle,z=0,angle=0,steer=0;
- function straight(start,span){
-  const d=min(span,max(0,distance-start));
-  x-=cos(angle)*d;z+=sin(angle)*d
- }
- function turn(start,finish,r){
-  const arc=min(finish-start,max(0,distance-start))/r;
-  x-=r*(sin(angle+arc)-sin(angle));
-  z+=r*(cos(angle)-cos(angle+arc));
-  angle+=arc;
-  steer+=Math.atan((rearAxle-centers[0])/r)*step(distance,start-.8,start+.65)*(1-step(distance,finish-.6,finish+.62))
- }
- straight(0,firstTurn);
- turn(firstTurn,firstExit,-corner);
- straight(firstExit,6);
- turn(secondTurn,secondExit,-corner);
- straight(secondExit,aisleRun);
- turn(intoBay,straighten,parkingRadius);
- straight(straighten,tripLength-straighten);
- return {x:x-rearAxle*cos(angle),z:z+rearAxle*sin(angle),angle,steer}
+ const d=garageTurn+entryScale*garageProgress(t);
+ return d+bayOffset*step(d,garageExit,intoBay-bayOffset)
 }
 // Camera positions every half second from 23s. Pass between the pillars
 // below the clearance bar before rising to see over the car into the end bay.
@@ -64,56 +91,74 @@ const aislePath=new T.CatmullRomCurve3([
  V(-5.89,4.54,-9.55),V(-6.57,4.39,-9.64),V(-7.22,4.19,-9.95),
  V(-7.68,4.04,-10.18),parkedEye
 ],false,'catmullrom');
-function garageCamera(t,d,x,z,swing){
- const a=step(d,firstTurn,firstExit+2.5);
- const b=.25*step(d,firstExit,secondTurn)+.75*step(d,secondTurn+1,secondExit+2);
- const bearing=mix(Math.atan2(15.04,2.68),.27,swing)+(pi/2-.27)*a+b*1.12;
- const radius=mix(Math.hypot(15.04,2.68),10.4,swing);
- const height=mix(4.782,7.1,swing)-4.55*step(d,firstExit-2,secondTurn+2);
- eye.position.set(x+cos(bearing)*radius,height,z+sin(bearing)*radius);
- look.set(x-1.02*swing*(1-a)+.52*b,mix(4.285,1.82,swing)+.46*b,z-1.07*(1-swing)-a*(1-b)*1.1);
+function garageCamera(t,d,x,z){
+ const approach=step(d,molinoExit,garageTurn);
+ const b=.25*approach+.75*step(d,garageTurn+1,garageExit+2);
+ const bearing=pi/2+b*1.12;
+ const height=7.1-4.55*step(d,garageTurn-8,garageTurn+2);
+ eye.position.set(x+cos(bearing)*10.4,height,z+sin(bearing)*10.4);
+ look.set(x+.52*b,1.82+.46*b,z-(1-b)*1.1);
  if(t>23){
-  const entry=step(t,23,23.8),follow=step(t,26,giftStops[1]);
+  const entry=step(t,23,23.8),follow=step(t,26,parkingStop);
   const camera=aislePath.getPoint(clamp((t-23)/6.5));
   eye.position.lerp(camera,entry);
-  const target=bayLook.clone().lerp(parkedLook,step(t,giftStops[1],globePullback));
+  const target=bayLook.clone().lerp(parkedLook,step(t,parkingStop,globePullback));
   look.lerp(V(x,1.97,z).lerp(target,follow),entry)
  }
 }
 
-// The side street and its snowbanks run north along x = -15.
-const crossRoad=group(scene);
+// Molino continues past the garage along x = -15.
+const crossRoad=group(scene),westRow=group(crossRoad),molinoLights=group(crossRoad);
 crossRoad.visible=false;
 function sideStreet(){
- const row=group(crossRoad,-21,0,-16);
+ const row=group(westRow,-21,0,-16);
  row.rotation.y=pi/2;
- for(let i=-3;i<=3;i++){
+ for(let i=-1;i<=3;i++){
   const h=new Batch();
   h.interiorParent=row;
   cottage(h,i*6.2,0,6.08,4.95+rand()*1.62,[0x90342c,0x25433b,0x303e58][(i+3)%3]);
   h.done(row)
  }
+ // Repeat the block beyond the entrance, sharing its geometry. Keep the
+ // west frontage with the foreground hidden for the reverse landing shot.
+ const west=row.clone(),east=row.clone();
+ west.position.z-=5*6.2;
+ east.position.set(-9,0,-51);
+ east.rotation.y=-pi/2;
+ westRow.add(west);crossRoad.add(east);
  const b=new Batch();
- b.box(snowWhite,-20,.04,-16,2.9,.21,39);
+ b.box(snowWhite,-20,.04,-36.25,2.9,.21,67.5);
  b.box(snowWhite,-8.75,.04,-5.22,5.3,.21,5.07);
- for(let i=0;i<6;i++){
-  lampPost(b,-19.1,1-6.24*i);
-  conifer(b,-20,-2-6.24*i,3.5+rand()*2,i%2===0)
+ b.box(snowWhite,-10.2,.04,-10,2.4,.21,4.6);
+ b.box(snowWhite,-10.2,.04,-45.75,2.4,.21,48.5);
+ const foreground=new Batch();
+ for(let i=1;i<6;i++){
+  lampPost(foreground,-19.1,1-6.24*i);
+  conifer(foreground,-20,-2-6.24*i,3.5+rand()*2,i%2===0)
  }
- for(let [x,z,h] of [[-7,-5.8,5.6],[-9.93,-6.73,4.51],[-10.2,-3.86,3.7],[-23,4,8],[-20,5,5.7],[-17,5.1,6.4]])conifer(b,x,z,h);
+ for(let [x,z,h] of [[-7,-5.8,5.6],[-9.93,-6.73,4.51],[-10.2,-3.86,3.7]])conifer(b,x,z,h);
  lampPost(b,-8.1,-3.18);
- for(let j=0;j<3;j++){
+ const strings=new Batch();
+ for(let j=0;j<7;j++){
   const z=-6.5-j*8.6;
   for(let k=0;k<=36;k++){
    const u=k/36,x=-20.5+11*u,y=7.78-1.22*sin(u*pi);
-   b.bulb(x,y,z,.065,k%4===0?0xff7152:0xffcf62,1.35);
-   if(k)b.rod(ink,[x-11/36,7.78-1.22*sin((u-1/36)*pi),z],[x,y,z],.021)
+   strings.bulb(x,y,z,.065,k%4===0?0xff7152:0xffcf62,1.35);
+   if(k)strings.rod(ink,[x-11/36,7.78-1.22*sin((u-1/36)*pi),z],[x,y,z],.021)
   }
  }
+ strings.done(molinoLights);
  // White corner markings and a dashed centre line beyond the junction.
- for(let i=0;i<7;i++)b.box(0xd5e4e8,-15, .007,-29-i*3,.11,.01,1.46);
+ for(let z=-22;z>-70;z-=3)b.box(0xd5e4e8,-15,.007,z,.11,.01,1.46);
  for(let i=0;i<6;i++)b.box(0xb3bec6,-18+i*1.19,.007,-3.55,.64,.01,1.12);
- for(let j=0;j<11;j++)conifer(b,-24+rand()*20,-32-rand()*9,5+rand()*6,j%3===0);
+ for(let i=0;i<6;i++){
+  const z=-31.4-i*6.2;
+  lampPost(b,-10.95,z);
+  lampPost(foreground,-19.1,z-3);
+  conifer(b,-9.95,z-3,3.6+rand()*1.6,i%2===0);
+  conifer(foreground,-20,z-6,3.6+rand()*1.6,i%2===1)
+ }
+ foreground.done(westRow);
  b.done(crossRoad)
 }
 sideStreet();
@@ -235,8 +280,8 @@ function garageInterior(){
   for(let s of [-1,1])b.box(parkingWhite,x+.58,.012,-17+s*.34,1,.014,.245,0,[0,s*.78,0])
  }
  b.done(district);
- // Snowy roofs seen through the open side of the structure.
- for(let j=-2;j<=2;j++){
+ // Keep the garage backdrop behind the east-side cottages, clear of Molino.
+ for(let j=0;j<=2;j++){
   const house=new Batch();
   house.interiorParent=district;
   cottage(house,j*6.24,-37.1,6,5+rand()*2,j%2?0x1c5347:0x87382f);
@@ -329,10 +374,12 @@ function makeParkedSleigh(){
   b.box(cream,x,y,z,w+.011,w+.011,.085);
   bow(b,x,y+w*.54,z,w*.21)
  }
- b.egg(cream,-.415,1.052,-.184,.329,.107,.32);
- b.rod(0xe51b24,[-.415,1.09,-.184],[-.2,1.493,-.194],.301,0,12,.084);
- b.rod(0xe51b24,[-.2,1.49,-.194],[-.074,1.291,-.45],.098,0,8,.034);
- b.egg(cream,-.074,1.291,-.45,.118);
- b.done(parkedSleigh)
+ b.done(parkedSleigh);
+ const cap=new Batch();
+ cap.egg(cream,-.415,1.052,-.184,.329,.107,.32);
+ cap.rod(0xe51b24,[-.415,1.09,-.184],[-.2,1.493,-.194],.301,0,12,.084);
+ cap.rod(0xe51b24,[-.2,1.49,-.194],[-.074,1.291,-.45],.098,0,8,.034);
+ cap.egg(cream,-.074,1.291,-.45,.118);
+ parkedSleigh.userData.cap=cap.done(parkedSleigh)
 }
 makeParkedSleigh();

@@ -1,0 +1,323 @@
+// The optional second trip shares the continuous music with the globe.
+const santaDuration=22;
+const santaCues=[
+ [0,'The globe fades away, leaving Santa’s sleigh.'],
+ [2.25,'Over the antlers of his four reindeer, Santa spots the Prius on Mateo Street.'],
+ [8.6,'Santa lands on Molino Street outside the garage, well ahead of the Prius.'],
+ [12,'Santa locks his parked sleigh. The lights blink twice.'],
+ [14,'Santa and Rudolph head for the garage exit.'],
+ [16.4,'Santa spots the Prius again and waves as it passes.'],
+ [20.5,'Back inside the snow globe.']
+];
+const ride=$('ride');
+let savedYaw=0;
+function updateSleighTarget(t){
+ const active=t>=34.7&&cos(yaw)>.55&&mode!=='paused';
+ if(active===ride.hidden)ride.hidden=!active;
+ if(!active)return;
+ // Project the actual parked model, including the current globe rotation.
+ const p=V(0,1.15,0).applyMatrix4(parkedSleigh.matrixWorld).project(eye);
+ const x=(1+p.x)*W/2,y=(1-p.y)*H/2;
+ const size=max(44,55*c.clientWidth/W);
+ ride.style.left=100*x/W+'%';ride.style.top=100*y/H+'%';
+ ride.style.width=ride.style.height=size+'px';
+ star(x-5,y-18,6+4*sin(clock*3),.65+.3*sin(clock*3),.18)
+}
+function onSleigh(e){
+ if(ride.hidden||santaStory||mode==='paused')return false;
+ const b=ride.getBoundingClientRect();
+ return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom
+}
+function flyWithSanta(){
+ if(santaStory||ride.hidden||mode==='paused')return;
+ savedYaw=desiredYaw;yaw=desiredYaw;
+ santaStory=true;drag=null;lastCue='';taps.length=0;
+ ride.hidden=$('again').hidden=true;$('pause').hidden=false;
+ c.style.cursor='';
+ lastT=stopped=0;
+ startTime=now();mode='run';soundOn()
+}
+ride.onclick=flyWithSanta;
+function endSantaStory(){
+ santaStory=false;
+ desiredYaw=yaw=savedYaw;
+ flight.visible=false;restoreWalk();
+ parkedSleigh.userData.cap.visible=true;
+ parkedSleigh.rotation.y=pi/2+.14;
+ lastCue=''
+}
+
+// Isolate the real sleigh on its own render layer as the village falls away.
+const sleighLayer=2;
+parkedSleigh.traverse(obj=>obj.layers.enable(sleighLayer));
+const dimWorld=shader(quadVert,`
+ uniform float amount;
+ void main(){gl_FragColor=vec4(.001,.005,.006,amount);}`,
+ {amount:{value:0}},{transparent:true,depthTest:false,depthWrite:false});
+function aimAt(target,fov){
+ setLens(fov);look.copy(target);eye.lookAt(look);eye.updateMatrixWorld();
+ dome.position.copy(eye.position)
+}
+function santaIntro(t){
+ photo(39,filmEnd);enterGlobe();
+ const dim=step(t,0,1.16),zoom=step(t,.48,2.38);
+ eye.position.lerp(V(-7.42,3.14,6.87),zoom);
+ aimAt(look.clone().lerp(V(-1.7,1.19,.88),zoom),50);
+ renderWorld(buffer);
+ renderer.autoClear=false;
+ dimWorld.uniforms.amount.value=dim;quad.material=dimWorld;
+ renderer.render(screen,orth);
+ renderer.clearDepth();eye.layers.set(sleighLayer);
+ renderer.render(scene,eye);eye.layers.set(0);renderer.autoClear=true;
+ finishRender();
+ fade(1-dim,()=>{message(39);snow(clock,126)});
+ burst(mid,H*.51,(t-1.63)/1.28,150,290)
+}
+
+// The two pairs stay harnessed through the change of camera.
+const flight=group(scene),rig=group(flight),cockpit=group(flight),rider=group(rig);
+const flyingTeam=hitchTeam(rig,4.1,2.4,.82,.22);
+flight.visible=false;
+{
+ const b=new Batch(),fur=0xffefd4;
+ santaCoat(b,rider);
+ for(const side of [-1,1]){
+  const z=.29*side;
+  b.rod(0xce1329,[0,.53,z],[.47,.35,z],.115,0,9,.086);
+  b.egg(fur,.436,.365,z,.078,.119,.105);
+  b.egg(red,.574,.33,z,.131,.113,.106);
+ }
+ b.done(rider);
+ rider.position.set(-.34,.956,0);rider.rotation.y=pi;
+ for(const {deer,side:s} of flyingTeam){
+  const harness=new Batch();
+  harness.rod(0xc61120,[0,-.01,0],[-.13,.02,0],.252);
+  harness.egg(gilt,-.45,.2,s*.18,.067,.067,.067,-1);
+  harness.bulb(-.45,.2,s*.21,.047,0xffbd41,1.7);
+  for(const side of [-1,1]){
+   harness.egg(ink,-.675,.471,.128*side,.03);
+   harness.egg(0xb4693f,-.451,.5,.183*side,.082,.046,.095)
+  }
+  harness.done(deer)
+ }
+ // Foreground brass rim, reins and fur cuffs in Santa's field of view.
+ const hands=new Batch();
+ hands.box(red,0,-.476,-.658,1.45,.175,.1);
+ hands.rod(gilt,[-.73,-.384,-.66],[.73,-.384,-.66],.029,-1,12);
+ for(const s of [-1,1]){
+  hands.rod(0xc30f23,[s*.259,-.35,-.23],[s*.147,-.284,-.46],.097);
+  for(let i=0;i<10;i++){
+   const a=i*tau/10;
+   hands.egg(fur,s*(.167+.077*cos(a)),-.326+.075*sin(a),-.4+.041*cos(a),.042)
+  }
+  hands.egg(0xbe1021,s*.144,-.273,-.485,.077,.079,.097);
+  hands.egg(0xd62021,s*.092,-.244,-.493,.039,.042,.053);
+  hands.tor(gilt,s*.126,-.237,-.488,.039,.009,-1);
+  for(let j=0;j<7;j++)hands.bulb(s*(.04+j*.071),-.388,-.694,.008,0xffba53,1.52)
+ }
+ hands.done(cockpit)
+}
+// The original tracking shot only sees one side of Mateo. Fill in the
+// opposite block for the view over the roofs.
+const roofs=group(flight);
+{
+ const trims=new Batch();
+ for(let i=0;i<4;i++){
+  const h=new T.Group(),b=new Batch();b.interiorParent=h;
+  cottage(b,0,0,6.08,4.4+i*.53,[0x89322b,0x165145,0x383855,0x7d4b29][i]);b.done(h);
+  for(let j=0;j<3;j++){
+   const x=-16.8+6.2*(i+j*4);
+   const home=h.clone();home.position.set(x,0,6.36);home.rotation.y=pi;roofs.add(home);
+   lampPost(trims,x,3.84);
+   conifer(trims,x+2.88,5.15,3.7+rand()*1.7,i%2===0);
+   const back=h.clone();back.position.set(x+1.3,0,-13);roofs.add(back)
+  }
+ }
+ trims.box(snowWhite,17,.053,6.5,74,.21,6.45);
+ // Layers of lit windows beyond the shops keep a skyline at altitude.
+ for(let i=-7;i<=7;i++){
+  const x=-35-rand()*14,z=i*4.8,h=8+rand()*13;
+  trims.box(0x223d4b,x,h/2,z,4.6,h,4.6);
+  trims.box(snowWhite,x,h,z,4.75,.24,4.75);
+  for(let y=2;y<h-1;y+=1.2)for(let j=-2;j<=2;j++){
+   if(rand()>.5)trims.box(0xffb551,x+2.34,y,z+j*.79,.08,.69,.44,1.9)
+  }
+ }
+ trims.done(roofs)
+}
+// The Prius is still approaching Lagree on Mateo. Stay above the roofs
+// and bank away before cutting to the other side of the block.
+function mateoFlyover(t){
+ const u=t-2.25;
+ photo(t,t);
+ sleigh.visible=false;cornerHouse.visible=false;animateDrive(9,0,false);
+ uni.district.value=3;
+ const x=43-6.5*u,y=15.25+.31*sin(u*1.57),z=.46+.57*sin(u*.93);
+ eye.position.set(x,y+2.16,z);
+ const gaze=step(t,2.52,5.65)*(1-step(t,6.2,8.52));
+ const bank=step(t,6.8,8.6);
+ const dip=mix(.26+.12*bank,1.15,gaze);
+ aimAt(V(x-12*cos(dip),eye.position.y-12*sin(dip),z-.5*gaze-7*bank),75);
+ eye.rotateZ(.058*sin(u*1.48)-.15*sin(pi*bank));eye.updateMatrixWorld();
+ cockpit.position.copy(eye.position);cockpit.quaternion.copy(eye.quaternion);
+ cockpit.translateY(-.04*gaze+.008*sin(t*4.32));
+ cockpit.translateZ(-.044);
+ rig.position.copy(eye.position);rig.quaternion.copy(eye.quaternion);
+ rig.rotateY(-pi/2);
+ for(const {deer,side,front} of flyingTeam){
+  deer.position.y-=(front?1.57:2.43)+.31*gaze;
+  deer.rotation.y=side*(.087+.055*sin(u*2.5))
+ }
+ tightenTraces(flyingTeam,-.532,-.229-.04*gaze+.008*sin(t*4.32),.129)
+}
+
+// Molino runs along x = -15. The garage opens to the right at z = -17.
+// Stop the runners in the street with the team spanning the open bay.
+function molinoLanding(t,land){
+ // Use the same exterior as the Prius approach, before the car gets here.
+ const approachTime=33.5;
+ photo(storyTime(approachTime),approachTime);
+ // Track from across the street, behind the usual foreground cottages.
+ vehicle.visible=westRow.visible=false;
+ molinoLights.position.y=6;
+ uni.light.value=0;
+ const u=t-8.6,brake=1.18,remaining=max(0,11.55-t);
+ const roll=remaining<brake?remaining*remaining/(2*brake):remaining-brake/2;
+ const x=-14.27-.73*(1-step(t,8.6,11.22)),z=-14.68+8.55*roll;
+ const y=9.3*(remaining/2.95)**1.7;
+ const pitch=.44*(1-step(t,8.8,11.33));
+ rig.position.set(x,y,z);
+ rig.rotation.set(.05*sin(2*u)*(1-land),-pi/2,pitch,'YXZ');
+ parkedSleigh.visible=true;parkedSleigh.userData.cap.visible=false;
+ parkedSleigh.position.copy(rig.position);parkedSleigh.quaternion.copy(rig.quaternion);
+ uni.focus.value.set(x,0,z);
+ streetMat.uniforms.forward.value.set(0,-1);
+ const lower=step(t,8.6,11.65);
+ // Lead the team through the orbit so the front antlers stay in frame.
+ const azimuth=.38+.85*lower,radius=17+2.7*lower+1.55*sin(pi*lower);
+ const center=z-3.13-1.14*sin(pi*lower);
+ eye.position.set(x-radius*sin(azimuth),y*.7+4.35-.86*lower,center-radius*cos(azimuth));
+ aimAt(V(x,y+1.42+.37*lower-1.4*pitch,center),63);
+ tightenTraces(flyingTeam,-.91,1.35,.29);
+ burst(mid,H*.635,(t-11.4)/.94,92,161)
+}
+function santaFlight(t){
+ const pov=t<8.6,land=step(t,10.36,11.55);
+ flight.visible=true;roofs.visible=cockpit.visible=pov;rider.visible=!pov;
+ for(const [i,{deer,legs,front}] of flyingTeam.entries()){
+  const phase=7.8*t+i*1.9;
+  deer.rotation.y=0;
+  deer.position.y=mix(1.03+.094*sin(phase)+(front&&!pov?.35:0),.785,land);
+  deer.rotation.z=.072*cos(phase)*(1-land);
+  // Swing the outstretched hooves underneath the body at touchdown.
+  for(const {leg,s,end} of legs){
+   const stride=.36*sin(phase+s*.66)+.14*s;
+   leg.rotation.z=end*mix(stride,-Math.atan2(.43,.45),land)
+  }
+ }
+ if(pov)mateoFlyover(t);
+ else molinoLanding(t,land);
+ renderWorld(buffer);finishRender();
+ westRow.visible=true;molinoLights.position.y=0;
+ snow(clock,80)
+}
+
+const garageWalk=group(scene),indicators=group(garageWalk);
+garageWalk.visible=false;
+const remote=group(santa.limbs.find(l=>l.side===1).arm,.063,-.589,0);
+remote.visible=false;
+{
+ const fob=new Batch();
+ fob.box(ink,0,0,0,.106,.166,.091);
+ fob.box(gilt,0,-.042,.047,.069,.052,.016,-1);
+ fob.tor(gilt,0,.092,0,.041,.009,-1);
+ fob.done(remote);
+ const blink=new Batch();
+ for(const s of [-1,1]){
+  blink.egg(0xff9d18,-1.45+s*.7,1.29,-23.24,.102,.078,.064,4);
+  blink.bulb(-1.45+s*.7,1.29,-23.16,.29,0xff941c,2.9)
+ }
+ blink.done(indicators)
+}
+function garageLock(t){
+ photo(parkingStop,parkingStop+extraDrive);
+ vehicle.visible=false;uni.focus.value.set(-100,0,-25);
+ parkedSleigh.userData.cap.visible=false;
+ garageWalk.visible=true;
+ if(santa.root.parent!==garageWalk)garageWalk.add(santa.root);
+ santa.root.visible=remote.visible=true;
+ const press=step(t,12.25,12.88)*(1-step(t,13.58,14.03));
+ const turn=step(t,13.55,14.55),walk=max(0,t-14.04),phase=walk*5.98;
+ const x=.33-1.42*walk*step(walk,0,.66),z=-21.65+.71*walk;
+ stroll(santa,x,z,phase,1,step(walk,0,.61));
+ santa.root.position.y=.004;
+ santa.root.rotation.y=pi+.6*(1-turn)-.45*turn;
+ santa.torso.userData.head.rotation.y=.44*(1-turn)-.21*turn;
+ for(const {arm,side} of santa.limbs){
+  if(side>0){arm.rotation.z+=1.52*press;arm.rotation.x-=.26*press}
+  else{arm.rotation.z=.85;arm.rotation.x=.23}
+ }
+ buck.position.y=.437+.016*cos(phase*2.6);
+ for(const {leg,front,s} of hooves)leg.rotation.z=front*s*.49*sin(phase*1.3);
+ const flash=t-sleighLockTime;
+ indicators.visible=lockFlash(flash);
+ const follow=step(t,13.85,16.46);
+ eye.position.set(.95-6.46*follow,2.07,-14.52+1.28*follow);
+ aimAt(V(mix(-.79,x-.84,follow),1.39,z-.64*(1-follow)),55);
+ renderWorld(buffer);finishRender();
+ // A small brass padlock snaps shut with the fob.
+ const pop=step(flash,-.08,.14)*(1-step(flash,.83,1.22));
+ if(pop>0){
+  const p=V(-1.69,3.06,-24.65).project(eye);
+  at((1+p.x)*mid,(1-p.y)*H/2,pop,()=>{
+   glow(0,0,59,.81,1);
+   const lift=-7*(1-step(flash,.04,.26));
+   at(0,lift,1,()=>path('M-8 1 V-6 A8 8 0 0 1 8 -6 V1',null,'#ffe297',3.8));
+   path('M-13 -2 H13 V16 H-13 Z','#ffdb83');
+   oval(0,5,2.8,2.8,'#442011');rect(-1.3,5,2.6,6,'#442011');
+   for(const s of [-1,1])at(0,0,s,()=>path('M19 -4 Q25 2 19 8 M24 -8 Q34 2 24 12',null,'#ffdf91',1.8),1)
+  })
+ }
+}
+function restoreWalk(){
+ vehicle.visible=true;garageWalk.visible=remote.visible=false;
+ if(santa.root.parent!==streets)streets.add(santa.root)
+}
+function streetWave(t){
+ // Revisit the same pass from a lower angle at the opposite curb.
+ const elapsed=24.12+(t-16.4)*.78;
+ photo(storyTime(elapsed),elapsed);
+ const p=pathAt(santaDistance(elapsed)-.66,3.71),a=p.angle;
+ const dolly=step(t,16.4,21.25);
+ const back=mix(5.36,2.32,dolly),across=mix(7.16,6.58,dolly);
+ eye.position.set(p.x+back*cos(a)+across*sin(a),mix(3.45,1.86,dolly),p.z-back*sin(a)+across*cos(a));
+ aimAt(V(p.x,1.24,p.z),53);
+ const blend=step(t,20.46,santaDuration);
+ if(blend===0)renderWorld(buffer);
+ else{
+  garageView.setSize(buffer.width,buffer.height);
+  renderWorld(garageView);
+  desiredYaw=yaw=savedYaw;
+  photo(39,filmEnd);enterGlobe();renderWorld(buffer);
+  renderer.autoClear=false;
+  dissolve.uniforms.opacity.value=1-blend;quad.material=dissolve;
+  renderer.render(screen,orth);renderer.autoClear=true;
+  fade(blend,()=>message(39))
+ }
+ finishRender();snow(clock,110)
+}
+function showSanta(t){
+ streetMat.uniforms.resolution.value.set(buffer.width,buffer.height);
+ flight.visible=false;parkedSleigh.rotation.set(0,pi/2+.14,0);
+ parkedSleigh.userData.cap.visible=true;
+ if(t<12||t>=16.4)restoreWalk();
+ if(t<2.25)santaIntro(t);
+ else{
+  desiredYaw=yaw=0;
+  if(t<12)santaFlight(t);
+  else if(t<16.4)garageLock(t);
+  else streetWave(t)
+ }
+ fade(step(t,1.98,2.25)*(1-step(t,2.25,2.68)),()=>rect(0,0,W,H,'#fff0cd'));
+ for(const cut of [8.6,12,16.4])fade(.48*(1-step(abs(t-cut),0,.19)),()=>rect(0,0,W,H,'#061718'))
+}

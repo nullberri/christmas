@@ -1,51 +1,55 @@
 // Miniatures on the outer stretch of sidewalk. Local +X is forward.
 const villagers=group(outside);
 villagers.visible=false;
-function walker(coat,scarf,cap,skin,size=1,style='beanie'){
- const root=group(villagers),hips=group(root),torso=group(hips);
+function walker(coat,scarf,cap,skin,size=1,style='beanie',parent=villagers){
+ const root=group(parent),hips=group(root),torso=group(hips);
  root.scale.setScalar(size);
  const boots=0x301c21,pants=0x1c2a40,cream=0xffefd4;
  const b=new Batch();
- b.cyl(coat,0,.27,0,.183,.63,.245,0,10);
- b.egg(coat,0,.55,0,.19,.128,.22);
- for(let y of [.14,.29,.44])b.egg(gilt,.227-.1*y,y,0,.023,.023,.023,-1);
- b.egg(boots,-.052,.783,0,.18,.193,.195);
- b.egg(skin,.046,.79,0,.166,.19,.175);
- for(let s of [-1,1]){
-  b.egg(ink,.193,.815,s*.067,.022,.026,.018);
-  b.egg(0xe28665,.171,.757,s*.098,.023,.028,.031);
- }
- b.egg(skin,.211,.778,0,.041,.038,.034);
- b.cyl(scarf,0,.626,0,.221,.127,.215);
- b.box(scarf,.188,.474,.09,.073,.32,.098,0,[0,0,-.13]);
- b.box(cream,.204,.36,.09,.076,.03,.101);
- if(style==='earmuffs'){
-  b.egg(boots,-.035,.927,0,.213,.132,.2);
-  b.tor(cap,-.035,.85,0,.219,.028,0,[0,pi/2,0]);
-  for(let s of [-1,1])b.egg(cap,0,.817,s*.198,.107,.117,.052);
- }else{
-  b.egg(cap,-.018,.931,0,.219,.188,.213);
-  b.cyl(cap,0,.91,0,.231,.091);
-  b.cyl(cream,0,.93,0,.234,.022);
-  b.egg(cream,-.068,1.116,0,.081)
- }
- if(style==='gift'){
-  b.box(red,.404,.416,0,.344,.341,.374);
-  b.box(gilt,.404,.416,0,.36,.351,.071,-1);
-  b.box(gilt,.404,.416,0,.071,.351,.39,-1);
-  bow(b,.404,.603,0,.09)
+ if(style==='santa')santaCoat(b,torso);
+ else{
+  b.cyl(coat,0,.27,0,.183,.63,.245,0,10);
+  b.egg(coat,0,.55,0,.19,.128,.22);
+  for(let y of [.14,.29,.44])b.egg(gilt,.227-.1*y,y,0,.023,.023,.023,-1);
+  b.egg(boots,-.052,.783,0,.18,.193,.195);
+  b.egg(skin,.046,.79,0,.166,.19,.175);
+  for(let s of [-1,1]){
+   b.egg(ink,.193,.815,s*.067,.022,.026,.018);
+   b.egg(0xe28665,.171,.757,s*.098,.023,.028,.031);
+  }
+  b.egg(skin,.211,.778,0,.041,.038,.034);
+  b.cyl(scarf,0,.626,0,.221,.127,.215);
+  b.box(scarf,.188,.474,.09,.073,.32,.098,0,[0,0,-.13]);
+  b.box(cream,.204,.36,.09,.076,.03,.101);
+  if(style==='earmuffs'){
+   b.egg(boots,-.035,.927,0,.213,.132,.2);
+   b.tor(cap,-.035,.85,0,.219,.028,0,[0,pi/2,0]);
+   for(let s of [-1,1])b.egg(cap,0,.817,s*.198,.107,.117,.052);
+  }else{
+   b.egg(cap,-.018,.931,0,.219,.188,.213);
+   b.cyl(cap,0,.91,0,.231,.091);
+   b.cyl(cream,0,.93,0,.234,.022);
+   b.egg(cream,-.068,1.116,0,.081)
+  }
+  if(style==='gift'){
+   b.box(red,.404,.416,0,.344,.341,.374);
+   b.box(gilt,.404,.416,0,.36,.351,.071,-1);
+   b.box(gilt,.404,.416,0,.071,.351,.39,-1);
+   bow(b,.404,.603,0,.09)
+  }
  }
  b.done(torso);
  const limbs=[];
  for(let side of [-1,1]){
-  const leg=group(hips,0,0,.108*side),arm=group(torso,0,.528,.218*side);
+  const santa=style==='santa';
+  const leg=group(hips,0,0,(santa?.145:.108)*side),arm=group(torso,0,.528,(santa?.315:.218)*side);
   let l=new Batch();
-  l.rod(pants,[0,0,0],[0,-.38,0],.105,0,8,.09);
-  l.egg(pants,0,-.38,0,.094);
+  l.rod(santa?coat:pants,[0,0,0],[0,-.38,0],.105,0,8,.09);
+  l.egg(santa?coat:pants,0,-.38,0,.094);
   l.done(leg);
   const knee=group(leg,0,-.38);
   let shin=new Batch();
-  shin.cyl(pants,0,-.126,0,.09,.252,.078);
+  shin.cyl(santa?coat:pants,0,-.126,0,.09,.252,.078);
   shin.cyl(boots,0,-.261,0,.104,.224,.098);
   shin.egg(boots,.063,-.351,0,.17,.084,.107);
   shin.done(knee);
@@ -54,6 +58,7 @@ function walker(coat,scarf,cap,skin,size=1,style='beanie'){
   a.rod(coat,[0,0,0],[.045,-.435,0],.105,0,8,.081);
   a.cyl(scarf,.045,-.424,0,.09,.066);
   a.egg(cap,.065,-.512,0,.088,.115,.083);
+  if(santa)a.cyl(cream,.036,-.395,0,.115,.12);
   a.done(arm);
   limbs.push({leg,knee,arm,side})
  }
@@ -169,12 +174,11 @@ sleigh.scale.setScalar(.36);
   b.rod(coat,[1.65,.39,s*.33],[1.1,.27,s*.34],.16);
   b.egg(fur,1.12,.27,s*.34,.086,.17,.17);
   b.egg(ink,1,.29,s*.34,.143);
-  b.line(0xbc8845,[[1,.29,s*.34],[.36,.13,s*.22],[-.97,.25,s*.16],[-1.86,.02,s*.16],[-2.84,.36,s*.16]],.029)
  }
  b.done(sleigh)
 }
-function reindeer(x,y,lead){
- const deer=group(sleigh,x,y),b=new Batch(),hide=0xaf683b,antler=0xd5a26a;
+function reindeer(x,y,lead,parent){
+ const deer=group(parent,x,y),b=new Batch(),hide=0xaf683b,antler=0xd5a26a;
  b.egg(hide,0,0,0,.548,.242,.208);
  b.rod(hide,[-.31,0,0],[-.527,.447,0],.205,0,8,.122);
  b.egg(hide,-.593,.436,0,.25,.164,.14);
@@ -199,7 +203,39 @@ function reindeer(x,y,lead){
  b.done(deer);
  return {deer,legs}
 }
-const team=[reindeer(-2.36,.12,true),reindeer(-.55,0,false)];
+// Two pairs in both shots. Stagger the partners just enough to distinguish
+// their silhouettes from the side, with one red nose in the lead pair.
+function hitchTeam(parent,near,spacing,width,stagger){
+ const team=[];
+ for(const side of [-1,1]){
+  let previous=null;
+  for(const front of [false,true]){
+   const x=-near-(front?spacing:0)+side*stagger;
+   const animal=reindeer(x,0,front&&side===1,parent);
+   animal.deer.position.z=side*width;
+   const b=new Batch();
+   b.cyl(0xdda040,0,.5,0,.018,1,.018,-1,6);
+   const line=b.done(parent);
+   team.push({...animal,front,side,previous,line});
+   previous=animal.deer
+  }
+ }
+ return team
+}
+// Each trace runs from the hand or preceding harness to the moving collar.
+const upAxis=V(0,1,0);
+function tightenTraces(team,handX,handY,handWidth){
+ for(const {deer,side,previous,line} of team){
+  const collar=animal=>V(-.42,.21,side*.19).applyQuaternion(animal.quaternion).add(animal.position);
+  const start=previous?collar(previous):V(handX,handY,side*handWidth);
+  const end=collar(deer);
+  const dir=end.sub(start);
+  line.position.copy(start);
+  line.scale.y=dir.length();
+  line.quaternion.setFromUnitVectors(upAxis,dir.normalize())
+ }
+}
+const team=hitchTeam(sleigh,.68,2.18,.68,.23);
 function sleighPass(t){
  sleigh.visible=t>=5.05&&t<sleighExit;
  if(!sleigh.visible)return;
@@ -209,9 +245,10 @@ function sleighPass(t){
  const vx=-8.45-1.04*d,vy=-.25-1.1*d,vz=-4.45+1.6*d;
  sleigh.rotation.set(.18*sin(2*d),Math.atan2(vz,-vx),Math.atan2(-vy,Math.hypot(vx,vz)),'YZX');
  for(let i=0;i<team.length;i++){
-  const {deer,legs}=team[i],phase=t*7.8-i*1.1;
-  deer.position.y=.12*(1-i)+.085*sin(phase);
+  const {deer,legs,front,side}=team[i],phase=t*7.8-i*1.1;
+  deer.position.y=(front?.19:0)+side*.12+.085*sin(phase);
   deer.rotation.z=.09*cos(phase);
   for(let {leg,s,end} of legs)leg.rotation.z=end*(.31*sin(phase+s*.64)+.14*s)
  }
+ tightenTraces(team,1,.29,.34)
 }

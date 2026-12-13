@@ -1,6 +1,6 @@
 uni.district={value:0};
 const streetMat=shader(vp,`
- varying vec3 P;uniform sampler2D mirrorMap;uniform vec2 resolution,forward;uniform vec3 focus;uniform float end,light,district;
+ varying vec3 P;uniform sampler2D mirrorMap,routeMask;uniform mat3 routeUV;uniform vec2 resolution,forward;uniform vec3 focus;uniform float end,light,district;
  float hash(vec2 p){vec3 h=fract(vec3(p.xyx)*.1031);h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);}
  float noise(vec2 p){vec2 i=floor(p);vec2 t=smoothstep(0.,1.,fract(p));return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+1.),t.x),t.y);}
  void main(){
@@ -20,9 +20,11 @@ const streetMat=shader(vp,`
  if(garage){
   vec2 slab=abs(fract((p+vec2(0.,1.))/3.4)-.5);
   float joint=smoothstep(.494,.5,max(slab.x,slab.y));
-  float pool=.5+.5*cos(p.x*1.3)*cos(p.y);
-  col=vec3(.06,.078,.097)*(.55+.4*n+.35*pool)*(1.-.45*joint)+a*(.075+.11*n);
-  col*=.36+.64*smoothstep(0.,1.4,p.y+28.6);
+  // Dry concrete under cover. Diffuse pools follow the overhead fixtures.
+  float pool=(.5+.5*cos((p.x+2.)*1.257))*(.5+.5*cos((p.y+16.8)*1.396));
+  float grain=.79+.17*n+.18*noise(.83*p)+.08*noise(.31*p);
+  col=(vec3(.083,.093,.105)+vec3(.041,.036,.026)*pool)*grain*(1.-.24*joint);
+  col*=.36+.64*smoothstep(0.,1.4,min(p.y+28.6,6.-p.x));
   col*=.29+.71*smoothstep(.57,1.21,length((p-vec2(-5.1,-25.))*vec2(.81,.4)));
  }
  float foot=length(car*vec2(.36,.78));
@@ -30,22 +32,27 @@ const streetMat=shader(vp,`
  float dx=car.x-2.15;
  float h=abs(abs(car.y)-.66);
  float beam=exp(-2.*h*h/max(.025,.14+dx*.3))*smoothstep(-.21,.57,dx)*exp(-abs(dx)*.59);
- col+=vec3(.49,.79,1.)*beam*light*(.51+n)*(.78-.51*seam);
- col+=vec3(.55,.021,.005)*exp(-4.*h*h-abs(dx+4.55)*2.)*.55*light;
+ col+=vec3(.49,.79,1.)*beam*light*(garage?.22:(.51+n)*(.78-.51*seam));
+ col+=vec3(.55,.021,.005)*exp(-4.*h*h-abs(dx+4.55)*2.)*(garage?.15:.55)*light;
  float snow=max(smoothstep(3.03,3.31,p.y+.33*n),smoothstep(1.43,1.72,-p.y+.23*n));
- if(district==1.){
-  float lane=min(max(abs(p.y)-2.7,-18.6-p.x),max(abs(p.x+15.)-3.6,p.y-2.7));
-  lane=min(lane,max(abs(p.y+17.)-4.25,-15.-p.x));
-  snow=garage?0.:mix(snow,smoothstep(-.24,.07,lane+.32*n),smoothstep(5.,8.,-p.x));
+ if(district==3.||district==1.){
+  vec2 route=(routeUV*vec3(p,1.)).xy;
+  float edge=texture2D(routeMask,(route+vec2(60.))/80.).r;
+  float streetSnow=1.-smoothstep(.12,.88,edge+.18*(n-.65));
+  if(district==3.)snow=mix(snow,streetSnow,smoothstep(5.,9.,-p.x));
+  else{
+   float lane=min(abs(p.x+15.)-3.6,max(abs(p.y+17.)-4.25,-15.-p.x));
+   snow=garage?0.:min(streetSnow,smoothstep(-.24,.07,lane+.32*n));
+  }
  }
  if(district==2.)snow=smoothstep(3.26,3.59,abs(p.y-.88)+.24*n);
  col=mix(col,vec3(.113,.156,.218)*(.83+.096*n+.15*noise(p))*(.44+.56*smoothstep(0.,1.,1.-.2*(p.y-3.))),snow);
- if(district>0.){
+ if(district==1.||district==2.){
   vec2 sled=p-vec2(-1.7,district==1.?-25.:.88);
   col*=.21+.79*smoothstep(.53,1.2,length(sled*vec2(.89,.45)));
  }
- gl_FragColor=vec4(col,1.);}`,{mirrorMap:{value:refRT.texture},resolution:{value:new T.Vector2()},forward:{value:new T.Vector2(-1,0)}});
-const road=mesh(scene,new T.PlaneGeometry(104,74),streetMat,11,0,-14);road.rotation.x=-pi/2;
+ gl_FragColor=vec4(col,1.);}`,{routeMask:{value:null},routeUV:{value:new T.Matrix3()},mirrorMap:{value:refRT.texture},resolution:{value:new T.Vector2()},forward:{value:new T.Vector2(-1,0)}});
+const road=mesh(scene,new T.PlaneGeometry(152,118),streetMat,11,0,-14);road.rotation.x=-pi/2;
 const globe=group(scene,0,4.25,-2.45),R=9.7;
 const glass=mesh(globe,new T.SphereGeometry(R,80,55,0,tau,0,2.043),shader(vp,`
  varying vec3 P,N;uniform float end;
@@ -78,7 +85,7 @@ function flurry(count,kind){
  void main(){vec3 p=position;
  float u=fract(p.y-time*(.025+.039*fract(p.z*61.)));
  vec3 x=vec3(fract(p.x-focus.x/25.)*25.-12.5+focus.x,16.*u-.34,p.z*21.-8.2);
- if(district==1.)x.z=fract(p.z-focus.z/21.)*21.-8.2+focus.z;
+ if(district==1.||district==3.)x.z=fract(p.z-focus.z/21.)*21.-8.2+focus.z;
  x.x+=.42*sin(1.04*time+p.x*83.)+.39*sin(u*6.+p.z*77.);
  if(kind>0.)x=vec3((p.x-.5)*98.,(p.y-.39)*87.,-16.-p.z*30.);
  vec4 pos=viewMatrix*vec4(x,1.);
@@ -104,18 +111,39 @@ function flurry(count,kind){
 const flakes=flurry(2920,0),farDust=flurry(214,1);
 const origin=V(0,4.25,-2.45),look=V();
 let yaw=0,desiredYaw=0,drag=null;
-c.addEventListener('pointerdown',e=>{drag=[e.clientX,desiredYaw];c.setPointerCapture(e.pointerId)});
-c.addEventListener('pointermove',e=>{if(drag)desiredYaw=drag[1]+(drag[0]-e.clientX)*(lastT>30?pi/(c.clientWidth*.57):.002)});
-c.addEventListener('pointerup',()=>{drag=null;if(lastT<31)desiredYaw=0;else desiredYaw=Math.round(desiredYaw/pi)*pi});
+c.addEventListener('pointerdown',e=>{
+ if(santaStory||!e.isPrimary)return;
+ drag={x:e.clientX,y:e.clientY,yaw:desiredYaw,tap:onSleigh(e)};
+ c.setPointerCapture(e.pointerId)
+});
+c.addEventListener('pointermove',e=>{
+ if(!e.isPrimary)return;
+ c.style.cursor=onSleigh(e)?'pointer':'';
+ if(!drag)return;
+ const dx=e.clientX-drag.x;
+ if(drag.tap&&Math.hypot(dx,e.clientY-drag.y)<9)return;
+ drag.tap=false;
+ desiredYaw=drag.yaw+dx*(lastT>30+extraDrive?pi/(c.clientWidth*.57):.002)
+});
+c.addEventListener('pointerup',e=>{
+ if(!e.isPrimary||!drag)return;
+ const tap=drag.tap&&onSleigh(e)&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9;
+ drag=null;
+ if(tap)flyWithSanta();
+ else desiredYaw=lastT<31+extraDrive?0:Math.round(desiredYaw/pi)*pi
+});
 c.addEventListener('pointercancel',()=>{drag=null;desiredYaw=0});
-function photo(t){
+function setLens(fov){
+ eye.fov=2*Math.atan(Math.tan(fov*pi/360)*max(1,.4614/eye.aspect))*180/pi;
+ eye.updateProjectionMatrix()
+}
+function photo(t,elapsed){
  // An eased dolly approach, chase, low front three-quarter view, storefront and crane.
  let u=clamp((t-.3)/10.93),x=37.5*(1-u)**1.56;
- const travel=tripDistance(t),driving=t>=swingStart&&t<globePullback,finale=t>=globePullback;
- const swing=step(t,swingStart,chaseStart);
- // Open the cross street while the camera is still looking down the approach.
- const crossStreet=t>=9&&t<globePullback;
- const pose=driveToBay(travel);
+ const travel=tripDistance(elapsed),driving=t>=swingStart&&t<globePullback,finale=t>=globePullback;
+ const swing=step(elapsed,swingStart,chaseStart);
+ const inDistrict=travel>=bendExit-3;
+ const pose=driveToBay(travel,inDistrict);
  if(t>=17.3)x=pose.x;
  const z=pose.z;
  let dx,dz,cy,tx,ty,tz,fov=50;
@@ -139,9 +167,9 @@ function photo(t){
   tz=mix(.04*orbit,-1.07*shop,arrival);
   fov=50+orbit*(1-arrival)
  }else if(driving){
-  const widen=q(25.45,giftStops[1])*(1-q(giftStops[1],globePullback));
+  const widen=q(25.45,parkingStop)*(1-q(parkingStop,globePullback));
   fov=mix(50,54,swing)+3.5*widen;
-  garageCamera(t,travel,x,z,swing)
+  driveCamera(t,elapsed,travel,pose,swing,inDistrict)
  }else{
   // Start the crane move at the exact end of the garage camera path.
   const a=q(globePullback,33.3);
@@ -149,25 +177,24 @@ function photo(t){
   eye.position.copy(parkedEye).lerp(V(0,7.3,53.8-2.45-globeShift),a);
   look.copy(parkedLook).lerp(V(0,6.254,-2.45-globeShift),a)
  }
- let widthFix=(.4614/eye.aspect);eye.fov=2*Math.atan(Math.tan(fov*pi/360)*max(1,widthFix))*180/pi;
- eye.updateProjectionMatrix();
+ setLens(fov);
  const zoom=q(globePullback,33.3);
  uni.end.value=0;uni.time.value=clock;uni.focus.value.set(x,0,z);
- uni.district.value=crossStreet?1:0;
+ uni.district.value=inDistrict?1:t>=9?3:0;
+ streetMat.uniforms.routeUV.value.copy(inDistrict?districtToShop:shopFrame);
  streetMat.uniforms.forward.value.set(-cos(pose.angle),sin(pose.angle));
  uni.warm.value=1-.65*q(10.28,11.48)+.65*q(11.69,12.17);
- const lightsOn=t<giftStops[1];
+ const lightsOn=t<parkingStop;
  uni.light.value=lightsOn?1:0;
  runningLights.visible=lightsOn;
  plate.material.color.setScalar(lightsOn?.78:.32);
  reveal.scale.x=max(.0001,1-q(11.73,12.18));reveal.visible=t<12.18;inside.userData.nameplate.visible=t>11.97;
  vehicle.position.set(x,.005,z);
  vehicle.rotation.y=pose.angle;
- approach.visible=t<9;
- crossRoad.visible=crossStreet;
- // At the corner the garage is beyond the right edge of the camera.
- district.visible=t>=chaseStart&&!finale;
- inside.visible=!driving||travel<24;
+ approach.visible=!inDistrict;cornerHouse.visible=t<9;
+ crossRoad.visible=district.visible=inDistrict&&!finale;
+ inside.visible=travel<31||finale;
+ animateDrive(elapsed,travel,inDistrict);
  parkedSleigh.visible=district.visible||finale;
  parkedSleigh.position.set(-1.7,0,bayZ);
  animateVillage(t);
@@ -177,11 +204,14 @@ function photo(t){
   w.rotation.y=w.position.x<0?pose.steer:0
  }
  vehicle.rotation.z=.003*sin(x*2)*(1-q(27,27.8))-.009*q(9,10.6)*(1-q(10.6,11.66))
-  +.012*q(17.3,17.9)*(1-q(18.45,19))-.012*q(brakeStart,27.62)*(1-q(27.71,28.1));
- rightSignal.visible=((t>=19&&t<21.1)||(t>=21.62&&t<23.52))&&mod(t-19,.65)<.34;
- leftSignal.visible=t>=24.24&&t<26.68&&mod(t-24.24,.65)<.34;
+  +.012*q(17.3,17.9)*(1-step(elapsed,18.45,19))-.012*q(brakeStart,27.62)*(1-q(27.71,28.1));
+ // The lock flashes keep going while the parked gift waits for a tap.
+ const locked=t>=parkingStop&&t<globePullback&&lockFlash(effectTime()-carLockedAt);
+ const blink=lightsOn&&mod(elapsed,.65)<.34;
+ rightSignal.visible=locked||blink&&((travel>fork-7&&travel<forkExit)||(travel>garageTurn-6&&travel<garageExit));
+ leftSignal.visible=locked||blink&&((travel>molino-6&&travel<molinoExit)||(t>=24.24&&t<26.68));
  braking.visible=t>=brakeStart&&lightsOn;
- globe.visible=false;outside.visible=t<20;
+ globe.visible=false;outside.visible=!inDistrict;
  if(t<.3){desiredYaw=0;yaw=0}
  yaw+=(desiredYaw-yaw)*.12;
  let a=zoom*(.158*sin((t-31)*.57))+Math.max(-.23,Math.min(.23,yaw))*(1-zoom)+zoom*yaw;
@@ -191,7 +221,7 @@ function photo(t){
  // Allow extra distance when a drag reveals the side of the car early.
  const dragRoom=.21*(1-q(3.2,5.6))*(min(0,a)/.23)**2;
  eye.position.sub(look).multiplyScalar(1+dragRoom).applyAxisAngle(V(0,1,0),a*(1-.64*swing*(1-zoom))).add(look);
- if(driving)eye.position.x=max(-18.36,eye.position.x);
+ if(driving&&travel>=molinoExit)eye.position.x=max(-18.36,eye.position.x);
  eye.lookAt(look);eye.updateMatrixWorld();
  dome.position.copy(eye.position)
 }
@@ -225,8 +255,8 @@ function renderWorld(target,backgroundOnly=false){
  renderer.setRenderTarget(target);renderer.render(scene,eye);
  if(backgroundOnly)vehicle.visible=parkedSleigh.visible=glass.visible=flakes.visible=true
 }
-function paint(t){
- photo(t);trace(t);
+function paint(t,elapsed=t){
+ photo(t,elapsed);trace(t);
  streetMat.uniforms.resolution.value.set(buffer.width,buffer.height);
  const blend=step(t,globeFade,globePullback);
  if(blend>0&&blend<1){
@@ -245,6 +275,9 @@ function paint(t){
   if(blend===1)enterGlobe();
   renderWorld(buffer)
  }
+ finishRender()
+}
+function finishRender(){
  quad.material=bright;renderer.setRenderTarget(blurRT);renderer.render(screen,orth);
  quad.material=film;renderer.setRenderTarget(null);renderer.render(screen,orth)
 }

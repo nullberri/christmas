@@ -231,7 +231,7 @@ plate.rotation.set(.12,pi/2,0,'YXZ');
 stamp(vehicle,'P   R   I   U   S',.55,.065,2.218,.823,0,86,'#73787f','Arial').rotation.y=pi/2;
 
 function indicator(side){
- const lamps=group(runningLights),b=new Batch();
+ const lamps=group(vehicle),b=new Batch();
  b.line(0xff8108,Array.from({length:10},(_,i)=>rearPoint(.906,side*(.554+.025*i),.017)),.014,4.6);
  b.bulb(2.142,.909,.748*side,.098,0xff8208,1.7);
  b.bulb(-1.76,.49,.933*side,.051,0xff9008,1.22);

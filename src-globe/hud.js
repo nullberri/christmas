@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id), c=$('hud'), music=$('music'), seal=new Image();
 const W=430,mid=215,pi=Math.PI, tau=pi*2,{sin,cos,pow,abs,min,max,sqrt,exp}=Math;
-let g=c.getContext('2d',{alpha:true}),H=932,dpr=2,mode='ready',startTime=0,stopped=0,clock=0,quiet=false,playing=false;
+let g=c.getContext('2d',{alpha:true}),H=932,dpr=2,mode='ready',startTime=0,stopped=0,clock=0,quiet=false;
 let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function layout(){
  const r=c.getBoundingClientRect();H=Math.round(W*r.height/r.width);dpr=min(2.6,Math.max(1.4,r.width*devicePixelRatio/W));c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);g.setTransform(c.width/W,0,0,c.height/H,0,0);
@@ -54,6 +54,25 @@ function comet(p,route,tail=.23){
  let [x,y]=route(v);glow(x+(b-.5)*a*59,y+(d-.5)*a*75,k*9+1,1-a,h>.5?1:0)}
  if(p<1){let [x,y]=route(p);glow(x,y,66,1,1);star(x,y,20,1,2*p)}
 }
+const opensAt=new Date('2026-12-24T08:00:00').getTime(); // Local time on the viewer’s device.
+function secondsLeft(){return demo?0:max(0,Math.ceil((opensAt-Date.now())/1000))}
+let remaining,units;
+function updateEnvelope(){
+ const seconds=secondsLeft();
+ if(seconds===remaining)return;
+ const locked=seconds>0;
+ if(remaining===undefined||locked!==(remaining>0)){
+  $('open').disabled=locked;
+  $('countdown').hidden=!locked;
+  $('spoken').textContent=locked?'Monique’s envelope opens December 24 at 8 AM.':'A Christmas surprise for Monique. Tap the seal to open.'
+ }
+ remaining=seconds;
+ if(locked){
+  units=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
+  const [d,h,m,s]=units;
+  $('countdown').textContent=`${d} days, ${h} hours, ${m} minutes, ${s} seconds remaining`
+ }
+}
 function intro(t){
  const h=W*seal.height/seal.width,w=H>h?H*seal.width/seal.height:W,hh=max(H,h);
  let x=mid+(0.52-.5)*w,y=H*.5+hh*.148;
@@ -65,6 +84,15 @@ function intro(t){
   label('A CHRISTMAS SURPRISE',H*.146);txt('for',H*.206,32,'italic');
   txt('Monique',H*.279,89,'','gold');rule(H*.359);
   glow(x,y,76,.22+.11*sin(clock*2.6),1);star(x+30,y-39,12+6*sin(clock*2.6),.97);
+  if(t<0&&remaining>0){
+   label('OPENS DECEMBER 24 AT 8 AM',H*.814,mid,12,'#fff2d8',2.15);
+   ['DAYS','HOURS','MINUTES','SECONDS'].forEach((name,i)=>{
+    const cx=mid+(i-1.5)*88;
+    txt(String(units[i]).padStart(2,'0'),H*.875,38,'','gold',cx);
+    label(name,H*.922,cx,10,'#f5d8aa',1.5)
+   });
+   return
+  }
   oval(x,y,54+mod(clock,2.4)*7,54+mod(clock,2.4)*7,null,'rgba(255,222,136,'+((1-mod(clock,2.4)/2.4)*.58)+')',1.15);
   label('TAP THE SEAL TO OPEN',H*.879,mid,12,'#fff2d8',2.15);
   if(!quiet)txt('Best with sound',H*.921,16,'italic','#f5d8aa')
@@ -74,6 +102,9 @@ function intro(t){
 }
 const signOff=demo?'Love you, Monique.':'Love you stinker.';
 const sleighExit=8.94;
+// Hold the original title and camera timeline during the extended drive.
+const extraDrive=12,filmEnd=39+extraDrive;
+function storyTime(elapsed){return elapsed-min(extraDrive,max(0,elapsed-18))}
 // Front bumper crosses the garage threshold at x = -9.5.
 const parkingCue=22.85;
 function message(t){
@@ -99,49 +130,85 @@ const descriptions=[
  [0,'A golden seal opens.'],[2,'This Christmas… A walker slips. Their partner reaches down.'],
  [5,'Who needs a sleigh? Santa flies above a black 2023 Prius in the snowy village.'],
  [9,'First stop…'],[12,'Lagree Pilates. Your classes are on me.'],
- [18,'And the real Christmas miracle? The Prius turns right onto a snowy street.'],
- [parkingCue,'Parking. That’s on me, too. Another right into the garage, then an end spot beside Santa’s sleigh.'],
- [28.7,'My favorite place in the world?'],[33.4,'Right next to you.'],[34.7,`Merry Christmas, Monique. ${signOff} Swipe to turn the globe and see a photo of the couple kissing.`]
+ [18,'The Prius passes more pedestrians and turns right off Mateo.'],
+ [23.8,'Santa waves at the car as he walks a tiny red-nosed reindeer on a leash.'],
+ [18.08+extraDrive,'And the real Christmas miracle? A left onto Molino.'],
+ [parkingCue+extraDrive,'Parking. That’s on me, too. A right into the garage, then an end spot beside Santa’s sleigh.'],
+ [28.7+extraDrive,'My favorite place in the world?'],[33.4+extraDrive,'Right next to you.'],[34.7+extraDrive,`Merry Christmas, Monique. ${signOff} Swipe to turn the globe and see a photo of the couple kissing.`]
 ];
 // The story waits at each gift. The ambient clock keeps snow and lights moving.
-const giftStops=[16.75,27.85];
+const parkingStop=27.85,carLockTime=parkingStop+extraDrive,sleighLockTime=12.96;
+const giftStops=[16.75,carLockTime];
+let effects,lockSound,lockOutput,carLockedAt=-Infinity;
+// This clock continues through gift holds, but freezes with a manual pause.
+function effectTime(){return effects?.currentTime??now()}
+// The recording has two chirps 240 ms apart. Both vehicles blink in time.
+function lockFlash(age){return age>=0&&(age<.13||(age>=.24&&age<.37))}
+function lockChirp(){
+ if(!lockSound||quiet)return;
+ const sound=effects.createBufferSource();
+ sound.buffer=lockSound;sound.connect(lockOutput);sound.start()
+}
+let santaStory=false;
 let nextGift=0,prev=0,lastCue='',lastT=0,perfFrames=0,perfTime=0;
-function live(t){let line=descriptions.filter(item=>t>=item[0]).pop()?.[1];if(line&&line!==lastCue){$('spoken').textContent=line;lastCue=line}}
+function live(t,cues){let line=cues.filter(item=>t>=item[0]).pop()?.[1];if(line&&line!==lastCue){$('spoken').textContent=line;lastCue=line}}
 function now(){return performance.now()*.001}
 function update(ms){
  const dt=Math.min(.08,(ms-prev)*.001);
  if(ms-prev<(mode==='run'?15:32)){requestAnimationFrame(update);return}
  prev=ms;
- if(mode==='run'&&lastT>1.9&&lastT<24&&dt>0&&pix>.65){perfFrames++;perfTime+=dt;if(perfFrames===40){if(perfTime>1.72){pix*=.8;resizeGL()}perfTime=0;perfFrames=0}}
+ if(mode==='run'&&lastT>1.9&&lastT<24+extraDrive&&dt>0&&pix>.65){perfFrames++;perfTime+=dt;if(perfFrames===40){if(perfTime>1.72){pix*=.8;resizeGL()}perfTime=0;perfFrames=0}}
  if(mode!=='paused'){
   clock+=reduced?.4*dt:dt;
-  let t=mode==='ready'?-1:mode==='done'?39:mode==='gift'?stopped:now()-startTime;
+  let t=mode==='ready'?-1:mode==='done'?filmEnd:mode==='gift'?stopped:now()-startTime;
   if(mode==='run'){
-   if(playing&&!music.paused&&music.currentTime>0&&abs(music.currentTime-t)>.1)t=music.currentTime,startTime=now()-t;
-   if(nextGift<giftStops.length&&t>=giftStops[nextGift]){
+   // Trigger once on crossing the cue, even if a frame was skipped.
+   if(santaStory&&lastT<sleighLockTime&&t>=sleighLockTime)lockChirp();
+   if(!santaStory&&nextGift<giftStops.length&&t>=giftStops[nextGift]){
     t=giftStops[nextGift++];
+    if(t===carLockTime){carLockedAt=effectTime();lockChirp()}
     waitForTap(t,true)
    }
-   if(t>=39){mode='done';t=39;$('again').hidden=false;$('pause').hidden=true}
-   live(t)
+   if(t>=(santaStory?santaDuration:filmEnd)){
+    if(santaStory)endSantaStory();
+    mode='done';t=filmEnd;$('again').hidden=false;$('pause').hidden=true
+   }
+   live(t,santaStory?santaCues:descriptions)
   }
   lastT=t;show(t)
  }
  requestAnimationFrame(update)
 }
-function soundOn(){music.muted=quiet;let p=music.play();if(p)p.then(()=>{playing=true}).catch(()=>{playing=false})}
+function soundOn(){
+ music.muted=quiet;
+ if(music.paused)music.play().catch(()=>{});
+ if(!window.AudioContext)return;
+ if(!effects){
+  try{
+   effects=new AudioContext();
+   lockOutput=effects.createGain();lockOutput.connect(effects.destination);
+   fetch('lock.mp3').then(r=>r.arrayBuffer()).then(data=>effects.decodeAudioData(data))
+    .then(buffer=>{lockSound=buffer}).catch(()=>{})
+  }catch{return}
+ }
+ lockOutput.gain.value=quiet?0:1;
+ effects.resume().catch(()=>{})
+}
+function pauseAudio(){
+ music.pause();effects?.suspend().catch(()=>{})
+}
 function start(){
- if(mode==='run')return;
+ if(mode==='run'||(mode==='ready'&&secondsLeft()>0))return;
  if(mode==='ready'||mode==='done'){
-  nextGift=0;stopped=0;clock=2;music.currentTime=0;lastCue='';desiredYaw=0;yaw=0
+  nextGift=0;stopped=0;clock=2;carLockedAt=-Infinity;lastCue='';desiredYaw=0;yaw=0
  }
  startTime=now()-stopped;mode='run';$('open').hidden=$('again').hidden=$('resume').hidden=$('giftContinue').hidden=true;$('pause').hidden=false;
  soundOn()
 }
 function waitForTap(t,atGift=false){
  if(mode!=='run')return;
- stopped=t;mode=atGift?'gift':'paused';music.pause();$('pause').hidden=true;
- if(atGift)music.currentTime=stopped;
+ stopped=t;mode=atGift?'gift':'paused';$('pause').hidden=true;
+ if(!atGift)pauseAudio();
  const button=$(atGift?'giftContinue':'resume');
  button.hidden=false;
  button.focus({preventScroll:true})
@@ -150,11 +217,17 @@ $('open').onclick=$('again').onclick=$('resume').onclick=$('giftContinue').oncli
 $('pause').onclick=()=>waitForTap(lastT);
 $('sound').onclick=()=>{
  quiet=!quiet;music.muted=quiet;
+ if(lockOutput)lockOutput.gain.value=quiet?0:1;
  $('sound').setAttribute('aria-label',quiet?'Turn music on':'Mute music');
  $('sound').setAttribute('aria-pressed',quiet);
  $('wave').setAttribute('d',quiet?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8M19 5q7 7 0 14');
- if(!quiet&&mode==='run'&&music.paused){music.currentTime=lastT;soundOn()}
+ if(!quiet&&mode!=='ready'&&mode!=='paused')soundOn()
 };
-c.addEventListener('pointerdown',e=>{let box=c.getBoundingClientRect();taps.push({x:(e.clientX-box.left)*W/box.width,y:(e.clientY-box.top)*H/box.height,t:clock});if(taps.length>6)taps.shift()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)waitForTap(lastT)});
+c.addEventListener('pointerdown',e=>{if(santaStory||onSleigh(e))return;let box=c.getBoundingClientRect();taps.push({x:(e.clientX-box.left)*W/box.width,y:(e.clientY-box.top)*H/box.height,t:clock});if(taps.length>6)taps.shift()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  if(mode==='run')waitForTap(lastT);
+  else pauseAudio()
+ }else if(mode==='gift'||mode==='done')soundOn()
+});
 function load(im,url){return new Promise((yes,no)=>{im.onload=yes;im.onerror=no;im.src=url})}

@@ -1,10 +1,14 @@
-function show(t){
+function show(elapsed){
+ const t=storyTime(elapsed);
  g.clearRect(0,0,W,H);
- if(t<0){intro(-1)}
+ if(santaStory){showSanta(elapsed);return}
+ if(t<0){updateEnvelope();intro(-1)}
  else{
-  paint(t);
+  paint(t,elapsed);
+  updateSleighTarget(t);
   // Ease the title shading above the rooftops to let the distant sleigh show through.
-  const sky=step(t,4.51,5.8)*(1-step(t,sleighExit,9.9));
+  const sky=step(t,4.51,5.8)*(1-step(t,sleighExit,9.9))
+   +.82*step(elapsed,17.8,18.7)*(1-step(elapsed,29,30.1));
   rect(0,0,W,H*.411,lin(0,H*.411,`rgba(0,16,16,${.933-.61*sky})`,`rgba(0,23,22,${.91-.19*sky})`,'#001617bd','#00151600'));
   if(t>0){
    message(t);
@@ -24,7 +28,7 @@ function show(t){
  for(let q of taps)burst(q.x,q.y,(clock-q.t)/1.1,53,97);
  while(taps.length&&clock-taps[0].t>1.15)taps.shift()
 }
-load(seal,'seal.jpg').then(()=>{prepare();show(-1);$('open').disabled=false;$('load').hidden=true;requestAnimationFrame(update)});
+load(seal,'seal.jpg').then(()=>{prepare();show(-1);$('load').hidden=true;requestAnimationFrame(update)});
 if('serviceWorker' in navigator && isSecureContext && location.protocol!=='file:'){
  navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline card unavailable',err))
 }
