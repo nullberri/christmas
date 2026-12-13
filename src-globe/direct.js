@@ -85,7 +85,8 @@ function photo(t){
  const q=(a,b)=>step(t,a,b);
  if(t<4.51){
   let a=q(.6,4.61);
-  dx=mix(8.74,7.86,a);dz=mix(4.84,3.39,a);cy=mix(3.95,1.28,a);ty=mix(2.31,1.81,a);tx=.62;tz=0
+  // Hold the higher angle until the couple clears the roof of the car.
+  dx=mix(8.74,7.86,a);dz=mix(4.84,3.39,a);cy=mix(4.55,1.28,q(2.6,4.61));ty=mix(2.31,1.81,a);tx=.62;tz=0
  }else if(t<9){
   let a=q(4,9.95);dx=mix(-8.39,-7.25,a);dz=mix(7.13,9.86,a);cy=mix(1.07,2.36,a);ty=mix(2.22,2.492,a);tx=-.355;tz=.04;fov=51
  }else if(t<18){
@@ -107,6 +108,8 @@ function photo(t){
  uni.light.value=1-q(20.5,21.05)+blink;headlights.visible=uni.light.value>.22;
  reveal.scale.x=max(.0001,1-q(11.73,12.18));reveal.visible=t<12.18;inside.userData.nameplate.visible=t>11.97;
  vehicle.position.set(x,.005,0);
+ animateVillage(t);
+ sleighPass(t);
  for(let w of wheels)w.rotation.z=-x/.349;
  vehicle.rotation.z=.003*sin(x*2)-.009*q(9,10.6)*(1-q(10.6,11.66));
  sign.visible=t>17.9;sign.position.y=-3.3*(1-q(18.39,20.18));board.rotation.y=pi*(1-q(21.97,22.75))+.18*sin((t-22.75)*12)*q(22.7,22.82)*(1-q(22.82,23.64));

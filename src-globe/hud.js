@@ -72,9 +72,10 @@ function intro(t){
  if(t>=0){burst(x,y,t/1.78,280,566);glow(x,y,830*u,u*.83,1);
  comet(t/1.27,q=>[x+120*sin(2*pi*q),y-q*H*.56])}
 }
+const sleighExit=8.94;
 function message(t){
  title(t,1.62,4.78,()=>{txt('This Christmas…',H*.209,46,'italic','gold');rule(H*.278)});
- title(t,4.83,8.94,()=>{txt('Who needs',H*.161,46);txt('a sleigh?',H*.236,74,'italic','gold')});
+ title(t,4.83,sleighExit,()=>{txt('Who needs',H*.161,46);txt('a sleigh?',H*.236,74,'italic','gold')});
  title(t,9,11.87,()=>{txt('First stop…',H*.21,56,'italic','gold')});
  title(t,11.9,18,()=>{txt('Lagree Pilates',H*.163,61,'','gold');rule(H*.226);fade(step(t,12.45,13.3),()=>txt('Your classes are on me.',H*.274,30,'italic'))});
  title(t,18.08,21.84,()=>{txt('And the real',H*.153,42);txt('Christmas miracle?',H*.23,47,'italic','gold')});
@@ -92,7 +93,9 @@ function message(t){
 }
 const taps=[];
 const descriptions=[
- [0,'A golden seal opens.'],[2,'This Christmas…'],[5,'Who needs a sleigh? A black 2023 Prius drives through the snowy village.'],[9,'First stop…'],[12,'Lagree Pilates. Your classes are on me.'],[18,'And the real Christmas miracle?'],[22.5,'Parking. That’s on me, too.'],[28.7,'My favorite place in the world?'],[33.4,'Right next to you.'],[34.7,'Merry Christmas, Monique. Love you stinker. Swipe to turn the globe.']
+ [0,'A golden seal opens.'],[2,'This Christmas… A walker slips. Their partner reaches down.'],
+ [5,'Who needs a sleigh? Santa flies above a black 2023 Prius in the snowy village.'],
+ [9,'First stop…'],[12,'Lagree Pilates. Your classes are on me.'],[18,'And the real Christmas miracle?'],[22.5,'Parking. That’s on me, too.'],[28.7,'My favorite place in the world?'],[33.4,'Right next to you.'],[34.7,'Merry Christmas, Monique. Love you stinker. Swipe to turn the globe.']
 ];
 let prev=0,lastCue='',lastT=0,perfFrames=0,perfTime=0;
 function live(t){let line=descriptions.filter(item=>t>=item[0]).pop()?.[1];if(line&&line!==lastCue){$('spoken').textContent=line;lastCue=line}}

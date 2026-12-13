@@ -3,7 +3,9 @@ function show(t){
  if(t<0){intro(-1)}
  else{
   paint(t);
-  rect(0,0,W,H*.411,lin(0,H*.411,'#001010ee','#001716e8','#001617bd','#00151600'));
+  // Ease the title shading above the rooftops to let the distant sleigh show through.
+  const sky=step(t,4.51,5.8)*(1-step(t,sleighExit,9.9));
+  rect(0,0,W,H*.411,lin(0,H*.411,`rgba(0,16,16,${.933-.61*sky})`,`rgba(0,23,22,${.91-.19*sky})`,'#001617bd','#00151600'));
   if(t>0){
    message(t);
    for(let [time,target] of [[12,V(0,3.38,-3.42)],[22.51,V(-2.91,2.314,-1.33)]]){
