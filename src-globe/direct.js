@@ -111,31 +111,74 @@ function flurry(count,kind){
 const flakes=flurry(2920,0),farDust=flurry(214,1);
 const origin=V(0,4.25,-2.45),look=V();
 let yaw=0,desiredYaw=0,drag=null;
-c.addEventListener('pointerdown',e=>{
- if(santaStory||!e.isPrimary)return;
- drag={x:e.clientX,y:e.clientY,yaw:desiredYaw,tap:onSleigh(e)};
- c.setPointerCapture(e.pointerId)
-});
-c.addEventListener('pointermove',e=>{
- if(!e.isPrimary)return;
- c.style.cursor=onSleigh(e)?'pointer':'';
+const touches=new Map();
+let cameraZoom=1,cropX=0,cropY=0,pinched=false,pinchSpan=0,pinchZoom=1;
+function resetView(){
+ touches.clear();pinched=false;drag=null;cameraZoom=1;cropX=cropY=0
+}
+function span(){
+ const [a,b]=touches.values();
+ return max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY))
+}
+function changeZoom(factor,x,y){
+ // Keep the detail between the fingertips at the same screen position.
+ const rect=c.getBoundingClientRect(),next=min(2.65,max(1,factor));
+ const delta=1/cameraZoom-1/next,limit=1-1/next;
+ cropX=max(0,min(limit,cropX+delta*(x-rect.left)/rect.width));
+ cropY=max(0,min(limit,cropY+delta*(y-rect.top)/rect.height));
+ cameraZoom=next;
+ if(mode==='paused')show(lastT)
+}
+function pointDown(e){
+ if(santaStory||touches.size>=2)return;
+ if(!touches.size)pinched=false;
+ touches.set(e.pointerId,e);
+ e.currentTarget.setPointerCapture(e.pointerId);
+ if(touches.size===2){
+  pinched=true;drag=null;pinchSpan=span();pinchZoom=cameraZoom;
+  taps.length=0
+ }else if(e.currentTarget===c){
+  drag={x:e.clientX,y:e.clientY,yaw:desiredYaw,tap:onSleigh(e)}
+ }
+}
+function pointMove(e){
+ if(e.isPrimary)c.style.cursor=onSleigh(e)?'pointer':'';
+ if(!touches.has(e.pointerId))return;
+ touches.set(e.pointerId,e);
+ if(touches.size===2){
+  const [a,b]=touches.values();
+  changeZoom(pinchZoom*span()/pinchSpan,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
+  return
+ }
  if(!drag)return;
  const dx=e.clientX-drag.x;
  if(drag.tap&&Math.hypot(dx,e.clientY-drag.y)<9)return;
  drag.tap=false;
  desiredYaw=drag.yaw+dx*(lastT>30+extraDrive?pi/(c.clientWidth*.57):.002)
-});
-c.addEventListener('pointerup',e=>{
- if(!e.isPrimary||!drag)return;
- const tap=drag.tap&&onSleigh(e)&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9;
+}
+function pointEnd(e){
+ if(!touches.delete(e.pointerId)||!drag)return;
+ const tap=e.type==='pointerup'&&drag.tap&&onSleigh(e)&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9;
  drag=null;
  if(tap)flyWithSanta();
  else desiredYaw=lastT<31+extraDrive?0:Math.round(desiredYaw/pi)*pi
-});
-c.addEventListener('pointercancel',()=>{drag=null;desiredYaw=0});
+}
+for(const surface of [c,$('giftContinue')]){
+ surface.addEventListener('pointerdown',pointDown);
+ surface.addEventListener('pointermove',pointMove);
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(event,pointEnd);
+ surface.addEventListener('wheel',e=>{
+  if(santaStory)return;
+  e.preventDefault();
+  changeZoom(cameraZoom*exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY)
+ },{passive:false})
+}
 function setLens(fov){
  eye.fov=2*Math.atan(Math.tan(fov*pi/360)*max(1,.4614/eye.aspect))*180/pi;
- eye.updateProjectionMatrix()
+ if(cameraZoom>1){
+  const {width:w,height:h}=buffer;
+  eye.setViewOffset(w,h,w*cropX,h*cropY,w/cameraZoom,h/cameraZoom)
+ }else eye.clearViewOffset()
 }
 function photo(t,elapsed){
  // An eased dolly approach, chase, low front three-quarter view, storefront and crane.
@@ -188,7 +231,11 @@ function photo(t,elapsed){
  uni.light.value=lightsOn?1:0;
  runningLights.visible=lightsOn;
  plate.material.color.setScalar(lightsOn?.78:.32);
- reveal.scale.x=max(.0001,1-q(11.73,12.18));reveal.visible=t<12.18;inside.userData.nameplate.visible=t>11.97;
+ const globeHouse=t>=globeFade;
+ reveal.scale.x=globeHouse?1:max(.0001,1-q(11.73,12.18));
+ reveal.visible=t<12.18||globeHouse;
+ inside.userData.nameplate.visible=t>11.97&&!globeHouse;
+ animateRavens(t);
  vehicle.position.set(x,.005,z);
  vehicle.rotation.y=pose.angle;
  approach.visible=!inDistrict;cornerHouse.visible=t<9;

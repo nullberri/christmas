@@ -22,14 +22,17 @@ function extend(length,radius=0){
 function arc(radius,degrees){return extend(radius*degrees*pi/180,radius)}
 const fork=extend(21.4),forkExit=arc(-5.5,-126); // Mateo
 const bend=extend(8.5),bendExit=arc(18.5,64);
-const molino=extend(6.5),molinoExit=arc(5.6,100);
+// Finish the left turn in the middle of Molino's right lane. The wider
+// turning circle starts at the same curb; shorten the straight into the bay.
+const molinoLane=1.75;
+const molino=extend(6.5),molinoExit=arc(5.6+molinoLane/(1-cos(100*pi/180)),100);
 const garageTurn=extend(12.5);
 // As Molino comes into view, express the route in the original garage
 // coordinates. The entrance, parking manoeuvre and final shot stay fixed.
 const streetYaw=-pi/2-axle.angle;
-const streetOffset=V(-15,0,-11.5).sub(V(axle.x,0,axle.z).applyAxisAngle(V(0,1,0),streetYaw));
+const streetOffset=V(-15+molinoLane,0,-11.5).sub(V(axle.x,0,axle.z).applyAxisAngle(V(0,1,0),streetYaw));
 const garageExit=arc(-corner,-90);
-const bayOffset=.4,intoBay=extend(6.7+bayOffset),straighten=arc(parkingRadius,90);
+const bayOffset=.4,intoBay=extend(6.7+bayOffset-molinoLane),straighten=arc(parkingRadius,90);
 const stopShort=.55,brakeDuration=1.25+stopShort/2,brakeStart=27.8-brakeDuration;
 const tripLength=extend(3.5-rearAxle-stopShort);
 function pathAt(d,offset=0){
@@ -149,7 +152,9 @@ function sideStreet(){
  }
  strings.done(molinoLights);
  // White corner markings and a dashed centre line beyond the junction.
- for(let z=-22;z>-70;z-=3)b.box(0xd5e4e8,-15,.007,z,.11,.01,1.46);
+ for(let z=-1;z>-70;z-=3){
+  if(z!==-4)b.box(0xd5e4e8,-15,.007,z,.11,.01,1.46)
+ }
  for(let i=0;i<6;i++)b.box(0xb3bec6,-18+i*1.19,.007,-3.55,.64,.01,1.12);
  for(let i=0;i<6;i++){
   const z=-31.4-i*6.2;
@@ -228,7 +233,7 @@ function garageInterior(){
  b.box(0x28373b,-1.54,5.37,-28.4,16,.84,.55);
  for(let x of [-7.54,-3.64,3.84,5.69]){
   column(b,x,-28.09,5.86);
-  wreath(b,x,3.1,-27.69,.48)
+  if(x!==5.69)wreath(b,x,3.1,-27.69,.48)
  }
  for(let y of [1,1.37,1.68])b.rod(0xb7b5a1,[-9.5,y,-28.15],[6.15,y,-28.15],.044,-1);
  for(let j=0;j<3;j++){

@@ -1,5 +1,8 @@
 // Between the storefront and the existing garage the village follows the
-// same centreline as the rear axle. Positive offsets are on the driver's right.
+// rear axle path. Positive offsets are on the driver's right. After the fork
+// the path is the middle of the right lane, not the road's centreline.
+const laneWidth=3.2;
+function roadOffset(d){return -laneWidth*.5*step(d,fork,forkExit)}
 const streets=group(scene),shopFrame=new T.Matrix3();
 const districtToShop=new T.Matrix3().set(
  cos(streetYaw),-sin(streetYaw),0,sin(streetYaw),cos(streetYaw),0,0,0,1
@@ -22,17 +25,17 @@ function buildStreets(){
   function line(from,to,width,col){
    g.beginPath();
    for(let d=from;d<=to;d+=.25){
-    const p=pathAt(d);
+    const p=pathAt(d,roadOffset(d));
     g.lineTo(p.x,p.z)
    }
    g.strokeStyle=col;g.lineWidth=width;g.stroke()
   }
-  line(-15,molino,6.6,'#777');line(-15,molino,6.1,'white');
+  line(-15,molino,2*laneWidth+.4,'#777');line(-15,molino,2*laneWidth,'white');
   // Mateo continues past the fork, and Molino continues north.
   g.beginPath();g.moveTo(-18,0);g.lineTo(-61,0);
-  const {x,z,angle}=junction;
+  const {x,z,angle}=pathAt(molino,roadOffset(molino));
   g.moveTo(x,z);g.lineTo(x-7*cos(angle),z+7*sin(angle));g.stroke();
-  const p=pathAt(molinoExit);
+  const p=pathAt(molinoExit,-molinoLane);
   g.beginPath();g.lineWidth=7.2;
   g.moveTo(p.x-14*cos(p.angle),p.z+14*sin(p.angle));
   g.lineTo(p.x+24*cos(p.angle),p.z-24*sin(p.angle));g.stroke()
@@ -40,30 +43,37 @@ function buildStreets(){
  const tex=new T.CanvasTexture(mask);tex.flipY=false;
  streetMat.uniforms.routeMask.value=tex;
  const paving=new Batch();
+ function sidewalk(d,side){
+  // Extend the right sidewalk to the shop fronts; put the other curb
+  // a full lane beyond the painted divider.
+  const edge=roadOffset(d)+side*laneWidth;
+  const width=2.44+(side>0?-roadOffset(d):0);
+  return {...pathAt(d,edge+side*width/2),width,edge}
+ }
  for(const side of [-1,1]){
   for(let d=side<0?7:18;d<molino;d+=.4){
    if(side<0&&d<forkExit-5)continue;
-   const mid=pathAt(d+.2,side*4.32),a=pathAt(d,side*4.32),b=pathAt(d+.4,side*4.32);
+   const mid=sidewalk(d+.2,side),a=sidewalk(d,side),b=sidewalk(d+.4,side);
    const len=Math.hypot(a.x-b.x,a.z-b.z);
-   paving.box(snowWhite,mid.x,.053,mid.z,len*1.11+.15,.21,2.48,0,[0,mid.angle,0]);
+   paving.box(snowWhite,mid.x,.053,mid.z,len*1.11+.15,.21,mid.width,0,[0,mid.angle,0]);
    if(rand()<.42){
-    const edge=pathAt(d,side*3.14);
+    const edge=pathAt(d,a.edge);
     paving.egg(snowWhite,edge.x,.133,edge.z,.17,.063,.18)
    }
   }
  }
  for(const side of [-1,1]){
-  const p=pathAt(molino,side*4.32);
-  paving.box(snowWhite,p.x-1.13*cos(p.angle),.053,p.z+1.13*sin(p.angle),2.6,.21,2.48,0,[0,p.angle,0])
+  const p=sidewalk(molino,side);
+  paving.box(snowWhite,p.x-1.13*cos(p.angle),.053,p.z+1.13*sin(p.angle),2.6,.21,p.width,0,[0,p.angle,0])
  }
  for(const d of [fork-1,bend-5,molino+.1]){
   for(let i=-3;i<=3;i++){
-   const p=pathAt(d,i*.82);
+   const p=pathAt(d,roadOffset(d)+i*.86);
    paving.box(0xb3bec6,p.x,.008,p.z,1.18,.012,.47,0,[0,p.angle,0])
   }
  }
  for(let d=bend-3;d<molino-4;d+=3){
-  const p=pathAt(d,-1.38);
+  const p=pathAt(d,roadOffset(d));
   paving.box(0xdccfb2,p.x,.008,p.z,1.22,.011,.094,0,[0,p.angle,0])
  }
  paving.done(streets);
@@ -99,13 +109,13 @@ function buildStreets(){
   const u=j/25;
   trim.bulb(x,7.2-sin(pi*u),-5.5+12*u,.071,0xffb95c,1.58)
  }
- for(const [d,s] of [[18.7,4.1],[34,4.9],[40,5],[49,5],[56,4.95],[62,5],[68,5],[32,-4.8],[54,-4.9],[63,-4.9]]){
-  const p=pathAt(d,s);
-  lampPost(trim,p.x,p.z)
+ for(const [d,s] of [[18.7,4.1],[34,4.9],[40,5],[49,5],[56,4.95],[62,5],[68,5],[32,-6.7],[54,-6.7],[63,-6.7]]){
+  const post=pathAt(d,s);
+  lampPost(trim,post.x,post.z)
  }
- for(const [d,s] of [[21,5.45],[35.9,5.5],[41.6,5],[46.8,5.1],[52,5],[58,5],[64,5.2],[32,-7],[37,-8],[55,-8],[61,-6]]){
-  const p=pathAt(d,s);
-  conifer(trim,p.x,p.z,3.1+rand()*1.8,true)
+ for(const [d,s] of [[21,5.45],[35.9,5.5],[41.6,5],[46.8,5.1],[52,5],[58,5],[64,5.2],[32,-7.15],[37,-8],[55,-8],[61,-7.15]]){
+  const tree=pathAt(d,s);
+  conifer(trim,tree.x,tree.z,3.1+rand()*1.8,true)
  }
  for(let i=0;i<9;i++)conifer(trim,-35+rand()*4,-7-i*2.5,5+rand()*4,i%3===0);
  // The junction uses the garage frame. Keep the far curb unbroken and
@@ -290,7 +300,7 @@ function animateDrive(elapsed,d,inDistrict){
   const dt=max(-2.6,min(2.6,elapsed-when)),position=at+.74*dir*dt;
   person.root.visible=abs(position-d)<24&&(elapsed>=16.8||at>16);
   if(!person.root.visible)continue;
-  const p=pathAt(position,side);
+  const p=pathAt(position,side<0?side+roadOffset(position):side);
   stroll(person,p.x,p.z,dt*5.41+at,dir,1-step(abs(dt),2.2,2.6));
   person.root.rotation.y=p.angle+(dir>0?pi:0)
  }

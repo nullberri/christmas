@@ -12,7 +12,7 @@ const santaCues=[
 const ride=$('ride');
 let savedYaw=0;
 function updateSleighTarget(t){
- const active=t>=34.7&&cos(yaw)>.55&&mode!=='paused';
+ const active=t>=34.7&&cos(yaw)>.55&&mode!=='paused'&&mode!=='seek';
  if(active===ride.hidden)ride.hidden=!active;
  if(!active)return;
  // Project the actual parked model, including the current globe rotation.
@@ -31,7 +31,7 @@ function onSleigh(e){
 function flyWithSanta(){
  if(santaStory||ride.hidden||mode==='paused')return;
  savedYaw=desiredYaw;yaw=desiredYaw;
- santaStory=true;drag=null;lastCue='';taps.length=0;
+ santaStory=true;resetView();lastCue='';taps.length=0;
  ride.hidden=$('again').hidden=true;$('pause').hidden=false;
  c.style.cursor='';
  lastT=stopped=0;
@@ -89,9 +89,9 @@ flight.visible=false;
  }
  b.done(rider);
  rider.position.set(-.34,.956,0);rider.rotation.y=pi;
- for(const {deer,side:s} of flyingTeam){
+ for(const animal of flyingTeam){
+  const {deer,side:s}=animal;
   const harness=new Batch();
-  harness.rod(0xc61120,[0,-.01,0],[-.13,.02,0],.252);
   harness.egg(gilt,-.45,.2,s*.18,.067,.067,.067,-1);
   harness.bulb(-.45,.2,s*.21,.047,0xffbd41,1.7);
   for(const side of [-1,1]){
@@ -99,6 +99,16 @@ flight.visible=false;
    harness.egg(0xb4693f,-.451,.5,.183*side,.082,.046,.095)
   }
   harness.done(deer)
+  const strap=new Batch();
+  strap.rod(0xc61120,[0,-.01,0],[-.13,.02,0],.252);
+  animal.landingStrap=strap.done(deer);
+  // From behind, follow the neck taper and clear the back at the withers.
+  const tack=new Batch();
+  tack.rod(0xd31324,[-.385,.154,0],[-.455,.298,0],.226,0,24,.203);
+  tack.rod(gilt,[-.385,.154,0],[-.394,.173,0],.23,-1,24,.227);
+  tack.rod(gilt,[-.446,.279,0],[-.455,.298,0],.21,-1,24,.207);
+  tack.rod(0xc61120,[.02,0,0],[-.144,0,0],.257,0,24);
+  animal.povHarness=tack.done(deer)
  }
  // Foreground brass rim, reins and fur cuffs in Santa's field of view.
  const hands=new Batch();
@@ -204,7 +214,8 @@ function molinoLanding(t,land){
 function santaFlight(t){
  const pov=t<8.6,land=step(t,10.36,11.55);
  flight.visible=true;roofs.visible=cockpit.visible=pov;rider.visible=!pov;
- for(const [i,{deer,legs,front}] of flyingTeam.entries()){
+ for(const [i,{deer,legs,front,povHarness,landingStrap}] of flyingTeam.entries()){
+  povHarness.visible=pov;landingStrap.visible=!pov;
   const phase=7.8*t+i*1.9;
   deer.rotation.y=0;
   deer.position.y=mix(1.03+.094*sin(phase)+(front&&!pov?.35:0),.785,land);

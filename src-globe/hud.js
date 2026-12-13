@@ -110,7 +110,6 @@ const parkingCue=22.85;
 function message(t){
  title(t,1.62,4.78,()=>{txt('This Christmas…',H*.209,46,'italic','gold');rule(H*.278)});
  title(t,4.83,sleighExit,()=>{txt('Who needs',H*.161,46);txt('a sleigh?',H*.236,74,'italic','gold')});
- title(t,9,11.87,()=>{txt('First stop…',H*.21,56,'italic','gold')});
  title(t,11.9,18,()=>{txt('Lagree Pilates',H*.163,61,'','gold');rule(H*.226);fade(step(t,12.45,13.3),()=>txt('Your classes are on me.',H*.274,30,'italic'))});
  title(t,18.08,21.84,()=>{txt('And the real',H*.153,42);txt('Christmas miracle?',H*.23,47,'italic','gold')});
  title(t,parkingCue,28.45,()=>{txt('Parking.',H*.164,79,'','gold');rule(H*.23);fade(step(t,parkingCue+.75,parkingCue+1.55),()=>txt('That’s on me, too.',H*.28,34,'italic'))});
@@ -129,25 +128,25 @@ const taps=[];
 const descriptions=[
  [0,'A golden seal opens.'],[2,'This Christmas… A walker slips. Their partner reaches down.'],
  [5,'Who needs a sleigh? Santa flies above a black 2023 Prius in the snowy village.'],
- [9,'First stop…'],[12,'Lagree Pilates. Your classes are on me.'],
+ [12,'Lagree Pilates. Your classes are on me.'],
  [18,'The Prius passes more pedestrians and turns right off Mateo.'],
  [23.8,'Santa waves at the car as he walks a tiny red-nosed reindeer on a leash.'],
  [18.08+extraDrive,'And the real Christmas miracle? A left onto Molino.'],
  [parkingCue+extraDrive,'Parking. That’s on me, too. A right into the garage, then an end spot beside Santa’s sleigh.'],
- [28.7+extraDrive,'My favorite place in the world?'],[33.4+extraDrive,'Right next to you.'],[34.7+extraDrive,`Merry Christmas, Monique. ${signOff} Swipe to turn the globe and see a photo of the couple kissing.`]
+ [28.7+extraDrive,'My favorite place in the world?'],[33.4+extraDrive,'Right next to you.'],[34.7+extraDrive,`Merry Christmas, Monique. ${signOff} Swipe to turn the globe. Pinch to zoom.`]
 ];
 // The story waits at each gift. The ambient clock keeps snow and lights moving.
 const parkingStop=27.85,carLockTime=parkingStop+extraDrive,sleighLockTime=12.96;
 const giftStops=[16.75,carLockTime];
-let effects,lockSound,lockOutput,carLockedAt=-Infinity;
+let audioContext,masterGain,lockSound,usePlayer=false,carLockedAt=-Infinity;
 // This clock continues through gift holds, but freezes with a manual pause.
-function effectTime(){return effects?.currentTime??now()}
+function effectTime(){return audioContext?.currentTime??now()}
 // The recording has two chirps 240 ms apart. Both vehicles blink in time.
 function lockFlash(age){return age>=0&&(age<.13||(age>=.24&&age<.37))}
 function lockChirp(){
  if(!lockSound||quiet)return;
- const sound=effects.createBufferSource();
- sound.buffer=lockSound;sound.connect(lockOutput);sound.start()
+ const sound=audioContext.createBufferSource();
+ sound.buffer=lockSound;sound.connect(masterGain);sound.start()
 }
 let santaStory=false;
 let nextGift=0,prev=0,lastCue='',lastT=0,perfFrames=0,perfTime=0;
@@ -158,7 +157,7 @@ function update(ms){
  if(ms-prev<(mode==='run'?15:32)){requestAnimationFrame(update);return}
  prev=ms;
  if(mode==='run'&&lastT>1.9&&lastT<24+extraDrive&&dt>0&&pix>.65){perfFrames++;perfTime+=dt;if(perfFrames===40){if(perfTime>1.72){pix*=.8;resizeGL()}perfTime=0;perfFrames=0}}
- if(mode!=='paused'){
+ if(mode!=='paused'&&mode!=='seek'){
   clock+=reduced?.4*dt:dt;
   let t=mode==='ready'?-1:mode==='done'?filmEnd:mode==='gift'?stopped:now()-startTime;
   if(mode==='run'){
@@ -175,30 +174,51 @@ function update(ms){
    }
    live(t,santaStory?santaCues:descriptions)
   }
-  lastT=t;show(t)
+  lastT=t;show(t);
+  if(demo)updateTimeline(t)
  }
  requestAnimationFrame(update)
 }
+async function decodeClip(url){
+ const response=await fetch(url);
+ return audioContext.decodeAudioData(await response.arrayBuffer())
+}
+function playFallback(){
+ usePlayer=true;
+ if(document.hidden||mode==='paused')return;
+ // Keep the lock cue available if only the longer score failed to decode.
+ audioContext?.resume().catch(()=>{});
+ if(music.paused)music.play().catch(()=>{})
+}
 function soundOn(){
- music.muted=quiet;
- if(music.paused)music.play().catch(()=>{});
- if(!window.AudioContext)return;
- if(!effects){
+ if(usePlayer||!window.AudioContext){playFallback();return}
+ if(!audioContext){
   try{
-   effects=new AudioContext();
-   lockOutput=effects.createGain();lockOutput.connect(effects.destination);
-   fetch('lock.mp3').then(r=>r.arrayBuffer()).then(data=>effects.decodeAudioData(data))
-    .then(buffer=>{lockSound=buffer}).catch(()=>{})
-  }catch{return}
+   // Decode once. At 32 kHz the two-minute stereo buffer takes about 29 MiB.
+   // A looping buffer stays on the audio clock even during a long gift hold.
+   try{audioContext=new AudioContext({sampleRate:32000})}
+   catch{audioContext=new AudioContext()}
+   masterGain=audioContext.createGain();
+   masterGain.gain.value=quiet?0:1;
+   masterGain.connect(audioContext.destination)
+  }catch{playFallback();return}
+  decodeClip('lock.mp3').then(buffer=>{lockSound=buffer}).catch(()=>{});
+  decodeClip(music.src).then(buffer=>{
+   const track=audioContext.createBufferSource();
+   track.buffer=buffer;
+   track.loop=true;
+   track.connect(masterGain);
+   track.start()
+  }).catch(playFallback)
  }
- lockOutput.gain.value=quiet?0:1;
- effects.resume().catch(()=>{})
+ audioContext.resume().catch(()=>{})
 }
 function pauseAudio(){
- music.pause();effects?.suspend().catch(()=>{})
+ music.pause();audioContext?.suspend().catch(()=>{})
 }
 function start(){
  if(mode==='run'||(mode==='ready'&&secondsLeft()>0))return;
+ if(mode!=='paused')resetView();
  if(mode==='ready'||mode==='done'){
   nextGift=0;stopped=0;clock=2;carLockedAt=-Infinity;lastCue='';desiredYaw=0;yaw=0
  }
@@ -213,13 +233,14 @@ function waitForTap(t,atGift=false){
  button.hidden=false;
  button.focus({preventScroll:true})
 }
-$('open').onclick=$('again').onclick=$('resume').onclick=$('giftContinue').onclick=start;
+$('open').onclick=$('again').onclick=$('resume').onclick=start;
+$('giftContinue').onclick=e=>{if(!e.detail||!pinched)start()};
 $('pause').onclick=()=>waitForTap(lastT);
 // Demo and the regular card share the same preference on this device.
 const muteKey='christmas-snowglobe.muted';
 function applyMute(){
  music.muted=quiet;
- if(lockOutput)lockOutput.gain.value=quiet?0:1;
+ if(masterGain)masterGain.gain.setTargetAtTime(quiet?0:1,audioContext.currentTime,.008);
  $('sound').setAttribute('aria-label',quiet?'Turn music on':'Mute music');
  $('sound').setAttribute('aria-pressed',quiet);
  $('wave').setAttribute('d',quiet?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8M19 5q7 7 0 14');
@@ -232,7 +253,7 @@ $('sound').onclick=()=>{
  try{localStorage.setItem(muteKey,String(quiet))}catch{ /* Keep the choice for this session. */ }
  if(!quiet&&mode!=='ready'&&mode!=='paused')soundOn()
 };
-c.addEventListener('pointerdown',e=>{if(santaStory||onSleigh(e))return;let box=c.getBoundingClientRect();taps.push({x:(e.clientX-box.left)*W/box.width,y:(e.clientY-box.top)*H/box.height,t:clock});if(taps.length>6)taps.shift()});
+c.addEventListener('pointerdown',e=>{if(!e.isPrimary||santaStory||onSleigh(e))return;let box=c.getBoundingClientRect();taps.push({x:(e.clientX-box.left)*W/box.width,y:(e.clientY-box.top)*H/box.height,t:clock});if(taps.length>6)taps.shift()});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
   if(mode==='run')waitForTap(lastT);

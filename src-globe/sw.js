@@ -1,4 +1,4 @@
-// The HTML includes the music, photo and scene. Both launch URLs use it.
+// The HTML includes the music, envelope and scene. Both launch URLs use it.
 const scope = self.registration.scope;
 const prefix = 'christmas-card-' + scope + '-';
 const version = prefix + '__BUILD__';

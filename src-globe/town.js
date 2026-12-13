@@ -127,9 +127,10 @@ function cottage(b,x,z,w,h,tone,hero=false){
   if(rand()>.36)wreath(b,x,h-.12,z+.245,.306)
  }
 }
+const shopLampX=2.94,shopLampZ=-1.93;
 function makeSet(){
  let b=new Batch();b.isCenter=true;cottage(b,0,-3.84,7.87,6.21,0x153f38,true);
- for(let s of [-1,1]){conifer(b,s*4.633,-3.27,s<0?5.29:4.65);lampPost(b,s*3.858,-1.93)}
+ for(let s of [-1,1]){conifer(b,s*4.633,-3.27,s<0?5.29:4.65);lampPost(b,s*shopLampX,shopLampZ)}
  b.box(snowWhite,0,.05,-4.976,11.8,.222,6.67);
  for(let i=0;i<71;i++){let x=(rand()-.5)*11.75;b.egg(snowWhite,x,.114,-1.79+rand()*.29,.15+.39*rand(),.05+rand()*.129,.18+rand()*.19)}
  for(let [x,z] of [[-3.22,-2.81],[-2.622,-2.92],[3.12,-2.97]]){
@@ -164,34 +165,36 @@ function makeSet(){
 makeSet();
 const back=group(inside,0,0,-6.73);back.rotation.y=pi;
 {
- let b=new Batch();
- b.box(0x620b1b,0,3.2,.011,7.47,5.74,.1);
- for(let j of [-1,1]){
-   b.box(gilt,0,3.2+j*2.79,.072,7.37,.063,.061,-1);
-   b.box(gilt,j*3.62,3.2,.072,.063,5.6,.061,-1);
-   for(let k=0;k<28;k++)b.bulb(j*3.443,.66+.191*k,.119,.072,0xffc674)
-   for(let k=0;k<33;k++)b.bulb(-3.35+k*.206,3.2+j*2.58,.119,.068,0xffc674)
+ // Continue the cottage siding around the rear, with a lit upstairs
+ // landing, a pair of glazed doors and garlands under the eaves.
+ const b=new Batch();b.interiorParent=back;
+ const trim=0x0e312a;
+ for(let i=1;i<25;i++)b.box(trim,0,.25*i,-.046,7.8,.014,.016);
+ for(const side of [-1,1]){
+  b.box(trim,3.82*side,3.12,0,.2,6.2,.15);
+  for(const y of [1.64,4.51]){
+   windowBay(b,side*2.36,y,0,1.61,1.83,false);
+   cascade(b,side*2.36,y+1.04,.23,1.96)
+  }
+  windowBay(b,side*.395,1.49,.02,.63,2.18,false);
+  b.egg(gilt,side*.136,1.35,.267,.063,.063,.06,-1);
+  for(let k=0;k<29;k++){
+   const u=k/28,y=6.13+u*1.16;
+   b.bulb(side*3.82*(1-u),y,.108,.047,0xffc765,1.55)
+  }
  }
- const outline=[];
- let prev;
- for(let k=0;k<=96;k++){
-  let a=k*tau/96,pt=[2.72*sin(a)**3,3.583+.139*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)),.16];
-  if(k<96)outline.push(new T.Vector2(pt[0],pt[1]));
-  if(prev)b.rod(gilt,prev,pt,.022,1.61);
-  b.bulb(...pt,.069,0xffb24e,1.51);prev=pt
+ windowBay(b,0,4.68,0,1.06,1.46,true);
+ b.box(trim,0,2.87,.17,2.04,.17,.66);
+ b.box(snowWhite,0,3,.18,2.1,.12,.71);
+ b.box(snowWhite,0,.22,.32,2.31,.21,.91);
+ for(let x of [-1.12,1.12]){
+  b.cyl(gilt,x,2.09,.18,.137,.34,.137,-1,6);
+  b.cyl(0xffc377,x,2.1,.18,.145,.25,.145,2,6);
+  b.bulb(x,2.1,.33,.195)
  }
+ wreath(b,0,1.92,.27,.38);bow(b,0,6.04,.25,.57);
+ cascade(b,0,3.56,.21,7.65);
  b.done(back);
- // Fit the portrait inside the same heart as the gold lights, with the
- // kiss near the center and equal horizontal and vertical scale.
- const portrait=new T.TextureLoader().load('portrait.jpg');
- portrait.colorSpace=T.SRGBColorSpace;
- portrait.anisotropy=4;
- const heart=new T.ShapeGeometry(new T.Shape(outline));
- const {position,uv}=heart.attributes;
- for(let i=0;i<position.count;i++){
-  uv.setXY(i,.555+position.getX(i)/6.2,.292+(position.getY(i)-3.2)*.75/6.2)
- }
- mesh(back,heart,new T.MeshBasicMaterial({map:portrait}),0,0,.122);
  for(let side of [-1,1]){
   let sideWall=group(inside,side*3.968,0,-5.25);sideWall.rotation.y=side*pi*.5;
   let trim=new Batch();

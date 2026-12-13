@@ -31,6 +31,9 @@ button:focus-visible{outline:2px solid #ffe79a;outline-offset:-3px}
 #ride{position:absolute;transform:translate(-50%,-50%);border-radius:45%;pointer-events:none}
 #controls{position:absolute;right:9px;top:max(9px,env(safe-area-inset-top));display:flex;gap:1px;z-index:2}
 #controls button{display:grid;place-items:center;width:44px;height:44px;padding:9px;color:#f8daaa}
+#timeline{position:absolute;z-index:2;top:max(9px,env(safe-area-inset-top));left:15px;right:108px;height:44px;display:flex;align-items:center;gap:9px;color:#ffe4b5;font:12px Arial,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #001511}
+#seek{flex:1;min-width:0;height:44px;accent-color:#ffd78b;margin:0;touch-action:none;cursor:ew-resize}
+#giftContinue{touch-action:none}
 svg{height:19px;width:19px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 #again,#resume,#giftContinue span{position:absolute;left:50%;transform:translateX(-50%);bottom:max(5%,env(safe-area-inset-bottom));border:1px solid #f6d49977;margin:0 auto;font:11px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;border-radius:25px;padding:14px 22px;color:#ffe3b4;background:#021c1bd9;white-space:nowrap;min-height:44px}
 #giftContinue span{bottom:max(7%,calc(env(safe-area-inset-bottom) + 14px));display:flex;align-items:center;gap:12px;border-color:#f6d499b0;box-shadow:0 3px 22px #00141377}
@@ -53,6 +56,11 @@ svg{height:19px;width:19px;stroke:currentColor;fill:none;stroke-width:1.55;strok
 <canvas id="world"></canvas><canvas id="hud" aria-label="Monique’s Christmas surprise. A snowy drive through a miniature village." role="img"></canvas>
 <button id="open" aria-label="Open Monique’s Christmas envelope with music" disabled></button>
 <button id="ride" aria-label="Fly with Santa" hidden></button>
+<div id="timeline" hidden>
+<span id="elapsed"></span>
+<input id="seek" type="range" min="0" step="0.05" value="0" aria-label="Demo time">
+<span id="duration"></span>
+</div>
 <div id="controls">
 <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg></button>
 <button id="sound" aria-label="Mute music" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="wave" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
@@ -62,6 +70,6 @@ svg{height:19px;width:19px;stroke:currentColor;fill:none;stroke-width:1.55;strok
 <button id="again" hidden>Play again</button>
 <div id="spoken" aria-live="polite"></div>
 <div id="countdown" role="timer" hidden></div>
-<audio id="music" preload="auto" playsinline loop src="music.mp3"></audio>
+<audio id="music" preload="none" playsinline loop src="music.mp3"></audio>
 <div id="load">Lighting the village…</div></main>
 <script>window.addEventListener('error',()=>{let m=document.getElementById('load');if(!m.hidden)m.textContent='The 3D scene couldn’t start. Try opening it in Safari with WebGL enabled.'});/* JS */</script></body></html>

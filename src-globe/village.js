@@ -216,7 +216,18 @@ function hitchTeam(parent,near,spacing,width,stagger){
    const b=new Batch();
    b.cyl(0xdda040,0,.5,0,.018,1,.018,-1,6);
    const line=b.done(parent);
-   team.push({...animal,front,side,previous,line});
+   // One brass crossbar per pair, pinned to the inner sides of the collars.
+   let crossbar=null;
+   if(side===1){
+    const bar=new Batch();
+    bar.cyl(gilt,0,.5,0,.036,1,.036,-1,12);
+    for(const y of [.08,.92]){
+     bar.cyl(red,0,y,0,.045,.096,.045,0,12);
+     for(const edge of [-.048,.048])bar.cyl(gilt,0,y+edge,0,.05,.014,.05,-1,12)
+    }
+    crossbar={mesh:bar.done(parent),partner:team.find(other=>other.front===front).deer}
+   }
+   team.push({...animal,front,side,previous,line,crossbar});
    previous=animal.deer
   }
  }
@@ -224,15 +235,18 @@ function hitchTeam(parent,near,spacing,width,stagger){
 }
 // Each trace runs from the hand or preceding harness to the moving collar.
 const upAxis=V(0,1,0);
+function fitHarnessLink(link,start,end){
+ const dir=end.sub(start);
+ link.position.copy(start);
+ link.scale.y=dir.length();
+ link.quaternion.setFromUnitVectors(upAxis,dir.normalize())
+}
 function tightenTraces(team,handX,handY,handWidth){
- for(const {deer,side,previous,line} of team){
-  const collar=animal=>V(-.42,.21,side*.19).applyQuaternion(animal.quaternion).add(animal.position);
-  const start=previous?collar(previous):V(handX,handY,side*handWidth);
-  const end=collar(deer);
-  const dir=end.sub(start);
-  line.position.copy(start);
-  line.scale.y=dir.length();
-  line.quaternion.setFromUnitVectors(upAxis,dir.normalize())
+ const collar=(animal,z)=>V(-.42,.21,z).applyQuaternion(animal.quaternion).add(animal.position);
+ for(const {deer,side,previous,line,crossbar} of team){
+  const start=previous?collar(previous,side*.19):V(handX,handY,side*handWidth);
+  fitHarnessLink(line,start,collar(deer,side*.19));
+  if(crossbar)fitHarnessLink(crossbar.mesh,collar(crossbar.partner,.16),collar(deer,-.16))
  }
 }
 // In the distant side view, one silhouette represents each pair.

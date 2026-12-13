@@ -1,11 +1,19 @@
 # Christmas snowglobe
 
-[Open the card](https://nullberri.github.io/christmas/) in a WebGL 2 browser. Turn up the sound, tap the seal, then swipe the globe to find the message.
+[Open the card](https://nullberri.github.io/christmas/) in a WebGL 2 browser. Turn up the sound, tap the seal, then swipe the globe to turn it, and pinch or scroll to zoom in. Tap the parked sleigh for Santa’s flight.
 
 ## Build and publish
 
 Run `npm ci` and `npm run build` from the repository root. The build bundles the Three.js scene, envelope artwork and soundtrack from `src-globe/` into one self-contained file at `docs/index.html`.
 
 Open that file directly or run `npm run preview` with Python 3 installed and visit http://127.0.0.1:8000/. After edits, rebuild and commit the updated HTML alongside the source. GitHub Pages publishes the `docs/` folder on `master`.
+
+Use `?Demo=true` to bypass the countdown and show the seek bar. The bar follows the main card or Santa’s flight. Music continues during the gift stops. The pause button stops both sound and animation.
+
+## Music
+
+The card loops a two-minute score in `src-globe/music.mp3`. The arrangement uses only the first 17 seconds of `score/theme.mp3`. It samples the first bell for the new melody and carries the final notes across the loop.
+
+To change the arrangement, edit `score/arrange.py` and run `python score/arrange.py` with Python 3.10 or newer, NumPy, and FFmpeg installed. Run `npm run build` to bundle the rendered track.
 
 The earlier React gift page is preserved in `legacy/` with its own package files and Vite configuration.
