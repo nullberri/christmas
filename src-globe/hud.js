@@ -72,6 +72,8 @@ function intro(t){
  if(t>=0){burst(x,y,t/1.78,280,566);glow(x,y,830*u,u*.83,1);
  comet(t/1.27,q=>[x+120*sin(2*pi*q),y-q*H*.56])}
 }
+const demo=new URLSearchParams(location.search).get('Demo')==='true';
+const signOff=demo?'Love you, Monique.':'Love you stinker.';
 const sleighExit=8.94;
 // Front bumper crosses the garage threshold at x = -9.5.
 const parkingCue=22.85;
@@ -84,7 +86,7 @@ function message(t){
  title(t,parkingCue,28.45,()=>{txt('Parking.',H*.164,79,'','gold');rule(H*.23);fade(step(t,parkingCue+.75,parkingCue+1.55),()=>txt('That’s on me, too.',H*.28,34,'italic'))});
  title(t,28.65,33.38,()=>{txt('My favorite place',H*.161,42);txt('in the world?',H*.23,54,'italic','gold')});
  title(t,33.37,99999,()=>{txt('Right next to you.',H*.122,31,'italic');rule(H*.169);
- fade(step(t,34.4,35.25),()=>{txt('Merry Christmas,',H*.219,42,'','gold');txt('Monique.',H*.285,56,'italic','gold');txt('Love you stinker.',H*.829,32,'italic')})});
+ fade(step(t,34.4,35.25),()=>{txt('Merry Christmas,',H*.219,42,'','gold');txt('Monique.',H*.285,56,'italic','gold');txt(signOff,H*.829,32,'italic')})});
  if(t>29.5){
   let y=H*.535-min(122,H*.117);
   function heart(p){let a=p*tau;return[mid+39*sin(a)**3,y-2.34*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))]}
@@ -100,7 +102,7 @@ const descriptions=[
  [9,'First stop…'],[12,'Lagree Pilates. Your classes are on me.'],
  [18,'And the real Christmas miracle? The Prius turns right onto a snowy street.'],
  [parkingCue,'Parking. That’s on me, too. Another right into the garage, then an end spot beside Santa’s sleigh.'],
- [28.7,'My favorite place in the world?'],[33.4,'Right next to you.'],[34.7,'Merry Christmas, Monique. Love you stinker. Swipe to turn the globe.']
+ [28.7,'My favorite place in the world?'],[33.4,'Right next to you.'],[34.7,`Merry Christmas, Monique. ${signOff} Swipe to turn the globe and see a photo of the couple kissing.`]
 ];
 // The story waits at each gift. The ambient clock keeps snow and lights moving.
 const giftStops=[16.75,27.85];

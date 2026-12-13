@@ -226,7 +226,7 @@ rearInsert([[.46,.353],[.444,.405],[.353,.479],[.302,.526],[.296,.694],[.265,.75
 trim.line(0x464c50,Array.from({length:33},(_,i)=>rearPoint(.21,.75*(i/16-1),.008)),.008,-1);
 trim.done(vehicle);
 const runningLights=group(vehicle);beams.done(runningLights);tails.done(runningLights);
-const plate=stamp(vehicle,'MONIQUE',.51,.135,2.296,.34,0,178,'#362117','Arial','#ffeac0');
+const plate=stamp(vehicle,'65Y AFM',.51,.135,2.296,.34,0,178,'#362117','Arial','#ffeac0');
 plate.rotation.set(.12,pi/2,0,'YXZ');
 stamp(vehicle,'P   R   I   U   S',.55,.065,2.218,.823,0,86,'#73787f','Arial').rotation.y=pi/2;
 

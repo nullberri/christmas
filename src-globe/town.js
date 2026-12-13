@@ -172,15 +172,26 @@ const back=group(inside,0,0,-6.73);back.rotation.y=pi;
    for(let k=0;k<28;k++)b.bulb(j*3.443,.66+.191*k,.119,.072,0xffc674)
    for(let k=0;k<33;k++)b.bulb(-3.35+k*.206,3.2+j*2.58,.119,.068,0xffc674)
  }
+ const outline=[];
  let prev;
  for(let k=0;k<=96;k++){
   let a=k*tau/96,pt=[2.72*sin(a)**3,3.583+.139*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)),.16];
+  if(k<96)outline.push(new T.Vector2(pt[0],pt[1]));
   if(prev)b.rod(gilt,prev,pt,.022,1.61);
   b.bulb(...pt,.069,0xffb24e,1.51);prev=pt
  }
  b.done(back);
- stamp(back,'Always',3.81,1.25,0,3.63,.18,253,'#ffe9bb','Georgia');
- stamp(back,'you.',2.66,1.18,0,2.606,.18,375,'#ffe9bb','Georgia');
+ // Fit the portrait inside the same heart as the gold lights, with the
+ // kiss near the center and equal horizontal and vertical scale.
+ const portrait=new T.TextureLoader().load('portrait.jpg');
+ portrait.colorSpace=T.SRGBColorSpace;
+ portrait.anisotropy=4;
+ const heart=new T.ShapeGeometry(new T.Shape(outline));
+ const {position,uv}=heart.attributes;
+ for(let i=0;i<position.count;i++){
+  uv.setXY(i,.555+position.getX(i)/6.2,.292+(position.getY(i)-3.2)*.75/6.2)
+ }
+ mesh(back,heart,new T.MeshBasicMaterial({map:portrait}),0,0,.122);
  for(let side of [-1,1]){
   let sideWall=group(inside,side*3.968,0,-5.25);sideWall.rotation.y=side*pi*.5;
   let trim=new Batch();
