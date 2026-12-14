@@ -16,7 +16,7 @@ The card loops a two-minute score in `src-globe/music.mp3`. The arrangement uses
 
 To change the arrangement, edit `score/arrange.py` and run `python score/arrange.py` with Python 3.10 or newer, NumPy, and FFmpeg installed. Run `npm run build` to bundle the rendered track.
 
-The earlier React gift page is preserved in `legacy/` with its own package files and Vite configuration.
+The [original gift page](https://nullberri.github.io/christmas/old/) is served from `docs/old/`. It contains the published files from `5de3f3c928366dd1f7583be2e1a860cd09b8ed6d` with the asset paths in the HTML and JavaScript changed from `/christmas/` to `./`. The snowglobe build leaves this folder untouched. The React source is in `legacy/`.
 
 ## Window displays
 
