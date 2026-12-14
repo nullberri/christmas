@@ -1,15 +1,13 @@
-// Between the storefront and the existing garage the village follows the
-// rear axle path. Positive offsets are on the driver's right. After the fork
-// the path is the middle of the right lane, not the road's centreline.
-const laneWidth=3.2;
-function roadOffset(d){return -laneWidth*.5*step(d,fork,forkExit)}
+// The axle follows the right lane. Positive offsets are to the driver's
+// right, so the centre stripe stays half a lane to the left on every bend.
+const laneWidth=3.2,divider=-laneWidth/2;
 const streets=group(scene),shopFrame=new T.Matrix3();
 const districtToShop=new T.Matrix3().set(
  cos(streetYaw),-sin(streetYaw),0,sin(streetYaw),cos(streetYaw),0,0,0,1
 ).multiply(new T.Matrix3().makeTranslation(-streetOffset.x,-streetOffset.z));
 // The car starts steering before the centre of the T. Extend the approach
 // tangent to the through street instead of bending the outer curb with it.
-const junction=pathAt(molino);
+const junction=pathAt(molino,divider);
 const junctionZ=V(junction.x,0,junction.z).applyAxisAngle(V(0,1,0),streetYaw).add(streetOffset).z;
 function placeOnStreet(obj,d,side,y=0){
  const p=pathAt(d,side);
@@ -18,64 +16,117 @@ function placeOnStreet(obj,d,side,y=0){
  return p
 }
 function buildStreets(){
- // Paint a distance mask once, leaving the wet paving, headlights and
- // reflections to the same shader used on the original straight street.
- const mask=make(80,80,16,()=>{
-  g.translate(60,60);g.lineCap='round';g.lineJoin='round';
-  function line(from,to,width,col){
+ // Pack bare paving, amber centre lines and white paint into RGB. A
+ // single mipmapped lookup keeps all markings under the same reflections,
+ // headlamps and tyre shadows, even through the change of coordinates.
+ const mask=make(144,88,16,()=>{
+  const asphalt='#f00',amber='#ff0',white='#f0f';
+  g.fillStyle='black';g.fillRect(0,0,144,88);
+  g.translate(84,72);g.lineJoin='round';
+  function stripe(x,z,X,Z,color,width,dashes=[]){
+   g.beginPath();g.moveTo(x,z);g.lineTo(X,Z);
+   g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dashes);g.stroke()
+  }
+  function bendStripe(start,end,offset,color,width,dashes=[]){
    g.beginPath();
-   for(let d=from;d<=to;d+=.25){
-    const p=pathAt(d,roadOffset(d));
+   for(let d=start;d<end+.1;d+=.1){
+    const p=pathAt(min(d,end),offset);
     g.lineTo(p.x,p.z)
    }
-   g.strokeStyle=col;g.lineWidth=width;g.stroke()
+   g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dashes);g.stroke()
   }
-  line(-15,molino,2*laneWidth+.4,'#777');line(-15,molino,2*laneWidth,'white');
-  // Mateo continues past the fork, and Molino continues north.
-  g.beginPath();g.moveTo(-18,0);g.lineTo(-61,0);
-  const {x,z,angle}=pathAt(molino,roadOffset(molino));
-  g.moveTo(x,z);g.lineTo(x-7*cos(angle),z+7*sin(angle));g.stroke();
-  const p=pathAt(molinoExit,-molinoLane);
-  g.beginPath();g.lineWidth=7.2;
-  g.moveTo(p.x-14*cos(p.angle),p.z+14*sin(p.angle));
-  g.lineTo(p.x+24*cos(p.angle),p.z-24*sin(p.angle));g.stroke()
+  // Local -X follows traffic. A stop line only spans the approaching lane.
+  function crossing(x,z,angle,half){
+   g.save();g.translate(x,z);g.rotate(-angle);g.fillStyle=white;
+   for(let i=-3;i<=3;i++)g.fillRect(-.57,i*half/3.65-.24,1.14,.48);
+   g.fillRect(1.02,-half+.21,.21,half-.36);
+   g.restore()
+  }
+  stripe(59,1.6,-60,1.6,asphalt,6.6);
+  bendStripe(fork,molino,divider,asphalt,6.6);
+  const end=pathAt(molino,divider);
+  stripe(end.x,end.z,end.x-7*cos(end.angle),end.z+7*sin(end.angle),asphalt,6.6);
+  stripe(56,1.6,-18,1.6,amber,.14,[2.35,1.64]);
+  stripe(-31,1.6,-59,1.6,amber,.14,[2.35,1.64]);
+  stripe(56,4.55,-59,4.55,white,.084);
+  stripe(56,-1.36,-19.8,-1.36,white,.084);
+  stripe(-32,-1.36,-59,-1.36,white,.084);
+  for(const off of [1.36,-4.56])bendStripe(off>0?fork:forkExit-4,molino,off,white,.084);
+  bendStripe(forkExit-3,bend-6,divider,amber,.14);
+  // Leave a gap before the Molino stop bar to avoid a clipped dash.
+  bendStripe(bend-4,molino-2,divider,amber,.14,[2.05,1.5]);
+  for(const d of [fork-1,bend-5,molino-.42]){
+   const p=pathAt(d,divider);
+   crossing(p.x,p.z,p.angle,laneWidth)
+  }
+  // Draw Molino, the garage apron and the transverse market street in
+  // district coordinates. Keep the centre lines out of the junctions.
+  const m=districtToShop.elements;
+  g.transform(m[0],m[1],m[3],m[4],m[6],m[7]);
+  stripe(-15,38,-15,-49.5,asphalt,7.36);
+  stripe(-15,-17,-9.45,-17,asphalt,8.7);
+  stripe(-36,-49.5,6,-49.5,asphalt,6.2);
+  for(const [a,b] of [[36,junctionZ+6.6],[1.48,-2.55],[-4.55,-44.1]]){
+   stripe(-15,a,-15,b,amber,.15,[2.16,1.45])
+  }
+  for(const [x,a,b] of [[-18.32,36,junctionZ+5],[-18.32,1.6,-46],[-11.68,36,-12],[-11.68,-22,-46]]){
+   stripe(x,a,x,b,white,.091)
+  }
+  for(const side of [-1,1])stripe(-15+side*4,-49.5,-15+side*21,-49.5,amber,.14,[2.2,1.5]);
+  crossing(-15,junctionZ+5.4,-pi/2,3.6);
+  crossing(-15,-3.55,pi/2,3.6);
+  crossing(-15,-45,-pi/2,3.6)
  });
- const tex=new T.CanvasTexture(mask);tex.flipY=false;
+ const tex=new T.CanvasTexture(mask);tex.flipY=false;tex.anisotropy=4;
  streetMat.uniforms.routeMask.value=tex;
  const paving=new Batch();
- function sidewalk(d,side){
-  // Extend the right sidewalk to the shop fronts; put the other curb
-  // a full lane beyond the painted divider.
-  const edge=roadOffset(d)+side*laneWidth;
-  const width=2.44+(side>0?-roadOffset(d):0);
-  return {...pathAt(d,edge+side*width/2),width,edge}
- }
- for(const side of [-1,1]){
-  for(let d=side<0?7:18;d<molino;d+=.4){
-   if(side<0&&d<forkExit-5)continue;
-   const mid=sidewalk(d+.2,side),a=sidewalk(d,side),b=sidewalk(d+.4,side);
-   const len=Math.hypot(a.x-b.x,a.z-b.z);
-   paving.box(snowWhite,mid.x,.053,mid.z,len*1.11+.15,.21,mid.width,0,[0,mid.angle,0]);
-   if(rand()<.42){
-    const edge=pathAt(d,a.edge);
-    paving.egg(snowWhite,edge.x,.133,edge.z,.17,.063,.18)
-   }
+ // One outline per bank. The edges share vertices through the bends and
+ // meet Molino in its own frame, including the skew of the incoming road.
+ function bank(side){
+  const shape=new T.Shape(),inner=[],outer=[];
+  const edge=divider+side*laneWidth,back=side>0?5.1:-7.24;
+  const start=side>0?fork:forkExit-4.44;
+  for(let d=start;d<molino;d+=.35){
+   inner.push(pathAt(d,edge));outer.push(pathAt(d,back))
+  }
+  inner.push(pathAt(molino,edge));outer.push(pathAt(molino,back));
+  if(side>0){
+   shape.moveTo(-17.52,-1.65);
+   shape.lineTo(inner[0].x,-1.65)
+  }else{
+   // Return around the tip of the island onto the straight Mateo frontage.
+   shape.moveTo(-60,-1.6);
+   shape.lineTo(-31.66,-1.6);
+   shape.quadraticCurveTo(-30.02,-1.6,inner[0].x,inner[0].z)
+  }
+  for(const p of inner.slice(1))shape.lineTo(p.x,p.z);
+  const end=inner.at(-1),a=end.angle+streetYaw;
+  const local=V(end.x,0,end.z).applyAxisAngle(V(0,1,0),streetYaw).add(streetOffset);
+  const cornerZ=local.z+(local.x+18.6)*Math.tan(a);
+  function shop(x,z){
+   const v=new T.Vector3(x,z,1).applyMatrix3(districtToShop);
+   return [v.x,v.y]
+  }
+  const join=side>0?15:-2.5;
+  shape.lineTo(...shop(-19.85,cornerZ+1.25*Math.tan(a)));
+  shape.quadraticCurveTo(...shop(-18.6,cornerZ),...shop(-18.6,cornerZ+side*1.25));
+  shape.lineTo(...shop(-18.6,join));
+  shape.lineTo(...shop(-21.1,join));
+  for(const p of outer.reverse())shape.lineTo(p.x,p.z);
+  if(side>0)shape.lineTo(-17.52,-5.1);
+  else shape.lineTo(-60,-6.8);
+  shape.closePath();
+  const slab=new T.ExtrudeGeometry(shape,{depth:.21,bevelEnabled:false});
+  paving.put(slab,snowWhite,0,.16,0,1,1,1,[pi/2,0,0]);
+  // Low windrows taper along the curb, leaving the crossings clear.
+  const rng=variation(84+side);
+  for(let d=start+1;d<molino-1;d+=1.6+3*rng()){
+   const p=pathAt(d,edge+.16*side);
+   paving.put(ball6,snowWhite,p.x,.14,p.z,.53+rng()*.87,.06+.09*rng(),.2+.16*rng(),[0,p.angle,0])
   }
  }
- for(const side of [-1,1]){
-  const p=sidewalk(molino,side);
-  paving.box(snowWhite,p.x-1.13*cos(p.angle),.053,p.z+1.13*sin(p.angle),2.6,.21,p.width,0,[0,p.angle,0])
- }
- for(const d of [fork-1,bend-5,molino+.1]){
-  for(let i=-3;i<=3;i++){
-   const p=pathAt(d,roadOffset(d)+i*.86);
-   paving.box(0xb3bec6,p.x,.008,p.z,1.18,.012,.47,0,[0,p.angle,0])
-  }
- }
- for(let d=bend-3;d<molino-4;d+=3){
-  const p=pathAt(d,roadOffset(d));
-  paving.box(0xdccfb2,p.x,.008,p.z,1.22,.011,.094,0,[0,p.angle,0])
- }
+ bank(-1);bank(1);
+ paving.box(snowWhite,-33,.05,6.2,54,.22,2.8);
  paving.done(streets);
  // Share the cottage meshes and trim between blocks.
  const facades=[0x892d2d,0x1a5148,0x2c415b,0x92462b].map((tone,i)=>{
@@ -89,7 +140,7 @@ function buildStreets(){
  }
  for(const [i,d] of [39,44.2,49.3,54.6,59.7,64.8].entries())house(i,d,5.95);
  for(const [i,d] of [30,38,48,57,63].entries())house(i+2,d,-10.8);
- const trim=new Batch();
+ let trim=new Batch();
  // Carry the shops and lights beyond the turn, leaving a sight line
  // around the snowy traffic island where the streets fork.
  for(let i=0;i<4;i++){
@@ -102,13 +153,14 @@ function buildStreets(){
   const h=facades[i%4].clone();
   h.position.set(-29-i*5.9,0,6.4);h.rotation.y=pi;
   streets.add(h);
-  lampPost(trim,-26-i*5.9,4.5)
+  lampPost(trim,-26-i*5.9,5.31)
  }
  for(const x of [-35,-41,-47,-53])for(let j=0;j<26;j++){
   const u=j/25;
   trim.bulb(x,7.2-sin(pi*u),-5.5+12*u,.071,0xffb95c,1.58)
  }
- for(const [d,s] of [[18.7,4.1],[34,4.9],[40,5],[49,5],[56,4.95],[62,5],[68,5],[32,-6.7],[54,-6.7],[63,-6.7]]){
+ trim.done(streets);trim=new Batch();
+ for(const [d,s] of [[19.6,3.84],[34,4.9],[40,5],[49,5],[56,4.95],[62,5],[68,5],[32,-6.7],[54,-6.7],[63,-6.7]]){
   const post=pathAt(d,s);
   lampPost(trim,post.x,post.z)
  }
@@ -116,7 +168,9 @@ function buildStreets(){
   const tree=pathAt(d,s);
   conifer(trim,tree.x,tree.z,3.1+rand()*1.8,true)
  }
+ trim.done(streets);trim=new Batch();
  for(let i=0;i<9;i++)conifer(trim,-35+rand()*4,-7-i*2.5,5+rand()*4,i%3===0);
+ trim.done(streets);trim=new Batch();
  // The junction uses the garage frame. Keep the far curb unbroken and
  // leave the west curb open where the incoming street meets it.
  const block=group(streets);
@@ -124,8 +178,8 @@ function buildStreets(){
  block.position.copy(streetOffset).negate().applyAxisAngle(V(0,1,0),-streetYaw);
  const curb=new Batch();
  curb.box(snowWhite,-10.15,.05,16,2.5,.22,38);
- curb.box(snowWhite,-19.85,.05,22.5,2.5,.22,25);
- curb.box(snowWhite,-19.85,.05,.55,2.5,.22,6.1);
+ curb.box(snowWhite,-19.85,.05,25,2.5,.22,20);
+
  for(let side of [-1,1]){
   for(let i=side>0?0:3;i<6;i++){
    const h=facades[(i+side+4)%4].clone();
@@ -134,11 +188,14 @@ function buildStreets(){
    lampPost(curb,-15+side*5.3,2+i*6)
   }
  }
- for(let i=0;i<8;i++){
-  curb.box(0xffdda2,-15,.012,13.9+3*i,.125,.015,1.54);
-  curb.box(0xdce5e5,-18.08+.88*i,.012,junctionZ+5,.47,.015,1.28)
+ for(const [z,h] of [[-1.5,4.1],[5.4,5.3],[17.6,3.6],[26,4.2]])conifer(curb,-9.5,z,h,h>4);
+ winterMaple(curb,-10.4,11.7);
+ // Return frontage seen along the opposite sightline as Santa descends.
+ for(let i=-2;i<=2;i++){
+  const h=facades[(i+2)%4].clone();
+  h.position.set(-15+i*5.76,0,40.4);h.rotation.y=pi;block.add(h)
  }
- for(const z of [-1.5,4.8,11.9,18.4])conifer(curb,-9.5,z,4.1,true);
+ curb.box(snowWhite,-15,.05,39.4,34,.22,2.7);
  curb.done(block);
  for(const d of [38,54]){
   let prev;
@@ -345,7 +402,7 @@ function animateDrive(elapsed,d,inDistrict){
   const dt=max(-2.6,min(2.6,elapsed-when)),position=at+.74*dir*dt;
   person.root.visible=abs(position-d)<24&&(elapsed>=16.8||at>16);
   if(!person.root.visible)continue;
-  const p=pathAt(position,side<0?side+roadOffset(position):side);
+  const p=pathAt(position,side<0?side+divider:side);
   stroll(person,p.x,p.z,dt*5.41+at,dir,1-step(abs(dt),2.2,2.6));
   person.root.rotation.y=p.angle+(dir>0?pi:0)
  }

@@ -17,7 +17,7 @@ vec3 haze(vec3 col,vec3 p){float d=distance(cameraPosition,p);return mix(col,vec
 `;
 // Negative lit values select finishes, positive values are emissive.
 // Keep the surface texture attached to the miniature when the camera moves.
-const metal=-1,enamel=-2,timber=-3,powderSnow=-4,velour=-5,masonry=-6,siding=-7,brick=-8;
+const metal=-1,enamel=-2,timber=-3,powderSnow=-4,velour=-5,masonry=-6,siding=-7,brick=-8,cityWindows=-9;
 function grainMap(){
  const bytes=new Uint8Array(256*256*4);
  let state=10847;
@@ -100,6 +100,21 @@ const solid=shader(`
    float nap=texture2D(grain,uv*1.45).r;
    color*=base*(.81+.28*nap);
    color+=rim*(K+.055)*(.39+.45*moon);
+  }else if(E< -8.5){
+   // The distant city uses one surface per wall. Filter subpixel rooms
+   // into a soft band and vary the occupied floors on each elevation.
+   vec2 wall=vec2(abs(n.x)>.5?P.z:P.x,P.y);
+   vec2 tile=wall*vec2(1.14,.81);
+   vec2 width=clamp(fwidth(tile),.003,1.);
+   vec2 delta=abs(fract(tile)-.5);
+   vec2 pane=1.-smoothstep(vec2(.225,.27)-.5*width,vec2(.225,.27)+.5*width,delta);
+   vec2 cell=floor(tile)+floor(vec2(P.x+P.z-wall.x,0.))*vec2(5.,13.);
+   vec2 room=textureLod(grain,(cell+.5)/256.,0.).rg;
+   vec3 light=mix(vec3(1.,.42,.109),vec3(1.,.77,.48),room.y);
+   float on=step(.54,room.x)*pane.x*pane.y*(1.-abs(n.y));
+   color=color*.68+light*on*(.56+1.09*room.y);
+   float air=exp(-.037*max(0.,distance(cameraPosition,P)-19.));
+   gl_FragColor=vec4(mix(vec3(.009,.039,.047),color,air),1.);return;
   }else{
    vec2 uv=vec2(L.x+L.z,L.y);
    float grit=texture2D(grain,uv*.28).r;

@@ -153,30 +153,54 @@ flight.visible=false;
 // opposite block for the view over the roofs.
 const roofs=group(flight);
 {
- const trims=new Batch();
+ let trims=new Batch();
  for(let i=0;i<4;i++){
   const h=new T.Group(),b=new Batch();
   cottage(b,0,0,6.08,4.4+i*.53,[0x89322b,0x165145,0x383855,0x7d4b29][i],false,i+1);b.done(h);
   for(let j=0;j<3;j++){
    const x=-16.8+6.2*(i+j*4);
-   const home=h.clone();home.position.set(x,0,6.36);home.rotation.y=pi;roofs.add(home);
-   lampPost(trims,x,3.84);
-   conifer(trims,x+2.88,5.15,3.7+rand()*1.7,i%2===0);
+   const home=h.clone();home.position.set(x,0,7.96);home.rotation.y=pi;roofs.add(home);
+   lampPost(trims,x,5.44);
+   conifer(trims,x+2.88,6.75,3.7+rand()*1.7,i%2===0);
+   trims.done(roofs);trims=new Batch();
    const back=h.clone();back.position.set(x+1.3,0,-13);roofs.add(back)
   }
  }
- trims.box(snowWhite,17,.053,6.5,74,.21,6.45);
- // Layers of lit windows beyond the shops keep a skyline at altitude.
- for(let i=-7;i<=7;i++){
-  const x=-35-rand()*14,z=i*4.8,h=8+rand()*13;
-  trims.box(0x223d4b,x,h/2,z,4.6,h,4.6);
-  trims.box(snowWhite,x,h,z,4.75,.24,4.75);
-  for(let y=2;y<h-1;y+=1.2)for(let j=-2;j<=2;j++){
-   if(rand()>.5)trims.box(0xffb551,x+2.34,y,z+j*.79,.08,.69,.44,1.9)
-  }
- }
+ trims.box(snowWhite,20,.05,8.1,52,.22,6.6);
  trims.done(roofs)
 }
+// Setbacks, snowy parapets and copper caps break up the skyline. The
+// second row fills gaps between roofs as the flight camera banks.
+function skyline(parent){
+ const rng=variation(146);
+ for(let row=0;row<2;row++){
+  const b=new Batch();
+  for(let i=-7;i<=7;i++){
+   const z=i*5.74+row*2.85,x=-36-13*row-rng()*6;
+   const h=8+row*5+rng()*11,w=4.32+rng();
+   const tone=[0x213945,0x452f32,0x243242,0x25413f][(i+7+row)%4];
+   b.box(tone,x,h/2,z,w,h,w,cityWindows);
+   b.box(snowWhite,x,h,z,w+.2,.21,w+.2);
+   const style=(i+7+row)%4;
+   if(style===0){
+    b.cyl(0x244949,x,h+1.64,z,.13,3.31,w*.7,metal,4,[0,pi/4,0]);
+    b.cyl(gilt,x,h+3.84,z,.042,1.31,.089,metal,6);
+    b.bulb(x,h+4.56,z,.124,0xff5738,1.8)
+   }else if(style===1){
+    b.box(tone,x,h+1.23,z,w*.68,2.46,w*.68,cityWindows);
+    b.box(snowWhite,x,h+2.47,z,w*.72,.21,w*.72)
+   }else{
+    b.box(0x412f2a,x-.83,h+.62,z+1,.87,1.36,.77,brick);
+    b.box(snowWhite,x-.83,h+1.33,z+1,.94,.17,.86)
+   }
+  }
+  b.done(parent)
+ }
+}
+skyline(roofs);
+const beyondGarage=group(crossRoad,-12,0,0);
+beyondGarage.rotation.y=pi;
+skyline(beyondGarage);
 // The Prius is still approaching Lagree on Mateo. Stay above the roofs
 // and bank away before cutting to the other side of the block.
 function mateoFlyover(t){
@@ -211,7 +235,8 @@ function molinoLanding(t,land){
  photo(storyTime(approachTime),approachTime);
  // Track from across the street, behind the usual foreground cottages.
  vehicle.visible=westRow.visible=false;
- molinoLights.position.y=6;
+ // The reverse angle removes the west anchor points with their houses.
+ molinoLights.visible=false;
  uni.light.value=0;
  const u=t-8.6,brake=1.18,remaining=max(0,11.55-t);
  const roll=remaining<brake?remaining*remaining/(2*brake):remaining-brake/2;
@@ -250,7 +275,7 @@ function santaFlight(t){
  if(pov)mateoFlyover(t);
  else molinoLanding(t,land);
  renderWorld(buffer);finishRender();
- westRow.visible=true;molinoLights.position.y=0;
+ westRow.visible=molinoLights.visible=true;
  snow(clock,80)
 }
 

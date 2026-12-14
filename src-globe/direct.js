@@ -7,7 +7,12 @@ const streetMat=shader(vp,`
  if(end>.5&&length(p+vec2(0.,2.45))>8.47)discard;
  float n=noise(7.*p)+noise(64.*p)*.29;
  vec2 q=p*vec2(2.31,4.9);q.x+=.5*mod(floor(q.y),2.);
- vec2 dist=abs(fract(q)-.5);float seam=smoothstep(.415,.5,max(dist.x,dist.y));
+ // Fade the mortar to its average coverage when pavers get too small
+ // to resolve. This keeps the low tracking shot from shimmering.
+ vec2 dist=abs(fract(q)-.5);
+ vec2 joints=smoothstep(.415,.5,dist);
+ vec2 coverage=mix(joints,vec2(.085),smoothstep(.16,.8,fwidth(p)*vec2(2.31,4.9)));
+ float seam=max(coverage.x,coverage.y);
  vec2 uv=gl_FragCoord.xy/resolution;uv.y=1.-uv.y;
  uv+=(vec2(noise(p*23.),n)-vec2(.5,.6))*vec2(.012,.035)+seam*.004;
  vec3 a=texture2D(mirrorMap,uv).rgb;
@@ -27,24 +32,22 @@ const streetMat=shader(vp,`
   col*=.29+.71*smoothstep(.57,1.21,length((p-vec2(-5.1,-25.))*vec2(.81,.4)));
  }
  float foot=length(car*vec2(.36,.78));
- col*=.14+.86*smoothstep(.39,1.16,foot);
+ float contact=.14+.86*smoothstep(.39,1.16,foot);
+ col*=contact;
  float dx=car.x-2.15;
  float h=abs(abs(car.y)-.66);
  float beam=exp(-2.*h*h/max(.025,.14+dx*.3))*smoothstep(-.21,.57,dx)*exp(-abs(dx)*.59);
  col+=vec3(.49,.79,1.)*beam*light*(garage?.22:(.51+n)*(.78-.51*seam));
  col+=vec3(.55,.021,.005)*exp(-4.*h*h-abs(dx+4.55)*2.)*(garage?.15:.55)*light;
- float snow=max(smoothstep(3.03,3.31,p.y+.33*n),smoothstep(1.43,1.72,-p.y+.23*n));
- if(district==3.||district==1.){
-  vec2 route=(routeUV*vec3(p,1.)).xy;
-  float edge=texture2D(routeMask,(route+vec2(60.))/80.).r;
-  float streetSnow=1.-smoothstep(.12,.88,edge+.18*(n-.65));
-  if(district==3.)snow=mix(snow,streetSnow,smoothstep(5.,9.,-p.x));
-  else{
-   float lane=min(abs(p.x+15.)-3.6,max(abs(p.y+17.)-4.25,-15.-p.x));
-   snow=garage?0.:min(streetSnow,smoothstep(-.24,.07,lane+.32*n));
-  }
- }
+ float snow;
  if(district==2.)snow=smoothstep(3.26,3.59,abs(p.y-.88)+.24*n);
+ else{
+  vec2 route=(routeUV*vec3(p,1.)).xy;
+  vec3 mask=texture2D(routeMask,(route+vec2(84.,72.))/vec2(144.,88.)).rgb;
+  snow=garage?0.:1.-smoothstep(.12,.88,mask.r+.18*(n-.65));
+  vec3 paint=mask.g*vec3(.85,.46,.066)+mask.b*vec3(.54,.62,.68);
+  col=col*(1.-.3*(mask.g+mask.b))+paint*contact*(.39+.29*n+.54*beam*light)*(1.-.38*seam);
+ }
  col=mix(col,vec3(.113,.156,.218)*(.83+.096*n+.15*noise(p))*(.44+.56*smoothstep(0.,1.,1.-.2*(p.y-3.))),snow);
  if(district==1.||district==2.){
   vec2 sled=p-vec2(-1.7,district==1.?-25.:.88);

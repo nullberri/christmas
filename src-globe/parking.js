@@ -113,6 +113,67 @@ function garageCamera(t,d,x,z){
 // Molino continues past the garage along x = -15.
 const crossRoad=group(scene),westRow=group(crossRoad),molinoLights=group(crossRoad);
 crossRoad.visible=false;
+function winterMaple(b,x,z){
+ const rng=variation(x+z);
+ function branch(p,a,h,r,level){
+  const span=level===3?.04:r*9;
+  const q=[p[0]+span*cos(a),p[1]+h,p[2]+span*sin(a)];
+  b.rod(0x55372a,p,q,r,timber,6,r*.57);
+  if(level===0){
+   b.egg(snowWhite,...q,.111,.058,.097);
+   b.bulb(...q,.074,0xffb760,1.9);
+   return
+  }
+  for(let j=0;j<3;j++)branch(q,a+j*2.09+rng()*.73,h*(.48+rng()*.45),r*.66,level-1)
+ }
+ branch([x,.14,z],pi/2,1.57,.123,3);
+ b.spill(x,.163,z,1.32,1.46,.13)
+}
+// A transverse market street and a clock above its arcade close the long
+// perspective. Built in relief so they also work in the road reflection.
+function marketSquare(){
+ const b=new Batch();
+ b.box(snowWhite,-15,.05,-54,47,.22,3);
+ // Offset the clock toward the outside of the bend, visible as the
+ // camera swings toward the garage.
+ b.ox=5.1;
+ for(let j=-3;j<=3;j++){
+  const x=-15+j*6.2,h=[6,8,5,7,6,7,5][j+3];
+  b.box(j%2?0x7f3426:0x254343,x,h/2,-56,6.17,h,5,brick);
+  b.box(snowWhite,x,h,-56,6.31,.31,5.45);
+  for(let k=-1;k<=1;k++){
+   const X=x+k*1.84;
+   for(let y=1.6;y<h-.5;y+=2.33){
+    b.box(0xffb254,X,y,-53.47,1.24,1.65,.12,(k+j+y)%3>1?2.2:.61);
+    b.box(ink,X,y,-53.38,.072,1.69,.14);
+    b.box(ink,X,y+.27,-53.38,1.37,.094,.14);
+    b.box(snowWhite,X,y-.86,-53.34,1.45,.13,.38)
+   }
+   b.box(0x9a2326,X,2.83,-53.04,1.88,.19,1.16,0,[-.28,0,0]);
+   for(let l=-1;l<=1;l++)b.bulb(X+l*.61,2.65,-52.37,.16,0xffc56a,2.6)
+  }
+ }
+ b.box(0x893727,-15,8.8,-55,4.22,5,4.24,brick);
+ for(const y of [7.1,11.3])b.box(snowWhite,-15,y,-55,4.7,.26,4.7);
+ b.cyl(0x184039,-15,13.61,-55,.08,4.56,3.36,metal,4,[0,pi/4,0]);
+ b.egg(gilt,-15,16,-55,.23,.32,.23,metal);
+ b.bulb(-15,16,-55,.21,0xffc152,3);
+ b.cyl(0xffd58a,-15,9.3,-52.78,1.37,.29,1.37,3,32,[pi/2,0,0]);
+ b.tor(gilt,-15,9.3,-52.59,1.39,.104,metal);
+ b.line(ink,[[-15.68,9.73,-52.55],[-15,9.3,-52.55],[-14.37,10.14,-52.55]],.103);
+ for(let i=0;i<12;i++){
+  const a=i*pi/6;
+  b.box(ink,-15+1.13*sin(a),9.3+1.13*cos(a),-52.58,.084,.19,.075,0,[0,0,-a])
+ }
+ b.ox=0;
+ for(const x of [-19.5,-10.5]){
+  b.cyl(ink,x,2.62,-46,.071,5.24,.114);
+  b.box(ink,x,4.96,-46,.57,1.48,.41);
+  for(let i=-1;i<=1;i++)b.egg(i===1?0xff2410:0x232328,x,4.95+.44*i,-45.78,.17,.17,.103,i===1?4:0);
+  b.bulb(x,5.39,-45.61,.217,0xff301e,2)
+ }
+ b.done(crossRoad)
+}
 function sideStreet(){
  const row=group(westRow,-21,0,-16);
  row.rotation.y=pi/2;
@@ -121,28 +182,35 @@ function sideStreet(){
   cottage(h,i*6.2,0,6.08,4.95+rand()*1.62,[0x90342c,0x25433b,0x303e58][(i+3)%3],false,(i+1)%5);
   h.done(row)
  }
- // Repeat the block beyond the entrance, sharing its geometry. Keep the
- // west frontage with the foreground hidden for the reverse landing shot.
- const west=row.clone(),east=row.clone();
- west.position.z-=5*6.2;
- east.position.set(-9,0,-51);
- east.rotation.y=-pi/2;
- westRow.add(west);crossRoad.add(east);
+ // End the block at the crossing. Reuse individual houses in a different
+ // order so their profiles do not mirror one another across the street.
+ for(const [side,order] of [[1,[3,0,2]],[-1,[1,4]]]){
+  for(const [i,style] of order.entries()){
+   const house=new Batch(),front=group(side>0?crossRoad:westRow,-15+side*6,0,(side>0?-31.7:-34.6)-i*6.2);
+   front.rotation.y=-side*pi/2;
+   cottage(house,0,0,6.08,5.12+style*.41,[0x8b3f31,0x225544,0x284860,0x85302b,0x574535][style],false,style);
+   house.done(front)
+  }
+ }
  const b=new Batch();
- b.box(snowWhite,-20,.04,-36.25,2.9,.21,67.5);
- b.box(snowWhite,-8.75,.04,-5.22,5.3,.21,5.07);
- b.box(snowWhite,-10.2,.04,-10,2.4,.21,4.6);
- b.box(snowWhite,-10.2,.04,-45.75,2.4,.21,48.5);
+ b.box(snowWhite,-20,.05,-24.5,2.8,.22,44);
+ b.box(snowWhite,-8.75,.05,-5.35,5.3,.22,4.7);
+ b.box(snowWhite,-10.2,.05,-10,2.4,.22,4.6);
+ b.box(snowWhite,-10.2,.05,-34,2.4,.22,25);
  const foreground=new Batch();
- for(let i=1;i<6;i++){
-  lampPost(foreground,-19.1,1-6.24*i);
-  conifer(foreground,-20,-2-6.24*i,3.5+rand()*2,i%2===0)
+ for(const z of [-5.3,-13.4,-23,-32.6,-43.7])lampPost(foreground,-19.16,z);
+ for(const [z,h] of [[-8,3.3],[-16,5.1],[-19,2.4],[-28.4,4.8],[-37,5.5],[-39,2.7]]){
+  conifer(foreground,-20,z,h,h>4.9)
  }
  for(let [x,z,h] of [[-7,-5.8,5.6],[-9.93,-6.73,4.51],[-10.2,-3.86,3.7]])conifer(b,x,z,h);
  lampPost(b,-8.1,-3.18);
  const strings=new Batch();
- for(let j=0;j<7;j++){
-  const z=-6.5-j*8.6;
+ for(const z of [-6.5,-15.1,-23.7,-34.8,-44.3]){
+  for(const x of [-20.5,-9.5]){
+   const foot=x===-9.5&&z<-8&&z>-28?6.2:0;
+   strings.cyl(ink,x,(7.8+foot)/2,z,.045,7.8-foot,.071,metal,8);
+   strings.egg(gilt,x,7.85,z,.1,.15,.1,metal)
+  }
   for(let k=0;k<=36;k++){
    const u=k/36,x=-20.5+11*u,y=7.78-1.22*sin(u*pi);
    strings.bulb(x,y,z,.065,k%4===0?0xff7152:0xffcf62,1.35);
@@ -150,18 +218,21 @@ function sideStreet(){
   }
  }
  strings.done(molinoLights);
- // White corner markings and a dashed centre line beyond the junction.
- for(let z=-1;z>-70;z-=3){
-  if(z!==-4)b.box(0xd5e4e8,-15,.007,z,.11,.01,1.46)
+ // A tall spruce, a pair of saplings and a bare copper-lit maple.
+ lampPost(b,-10.86,-35.9);
+ lampPost(b,-10.53,-45.1);
+ conifer(b,-9.98,-32.6,5.36,true);
+ conifer(b,-9.71,-39.8,2.2,false);
+ conifer(b,-10.29,-41.2,3.4,false);
+ winterMaple(b,-10.46,-29.84);
+ const drift=variation(913);
+ for(const x of [-18.85,-11.13]){
+  for(let z=-45;z<-3;z+=2.2+drift()*3){
+   if(x>-15&&z>-23&&z<-10.9)continue;
+   b.egg(snowWhite,x,.11,z,.26+.24*drift(),.12+.18*drift(),.74+drift())
+  }
  }
- for(let i=0;i<6;i++)b.box(0xb3bec6,-18+i*1.19,.007,-3.55,.64,.01,1.12);
- for(let i=0;i<6;i++){
-  const z=-31.4-i*6.2;
-  lampPost(b,-10.95,z);
-  lampPost(foreground,-19.1,z-3);
-  conifer(b,-9.95,z-3,3.6+rand()*1.6,i%2===0);
-  conifer(foreground,-20,z-6,3.6+rand()*1.6,i%2===1)
- }
+ marketSquare();
  foreground.done(westRow);
  b.done(crossRoad)
 }
@@ -169,7 +240,11 @@ sideStreet();
 
 const concrete=0x71828a,garageGreen=0x123f3b,parkingWhite=0xf7eac9;
 function column(b,x,z,h){
- b.box(concrete,x,h/2,z,.74,h,.74);
+ b.box(concrete,x,h/2,z,.74,h,.74,masonry);
+ for(let y=2.5;y<h-.5;y+=1.48){
+  b.box(0x485e64,x,y,z,.747,.026,.747);
+  for(const side of [-1,1])b.box(0x45525a,x+side*.212,y+.17,z,.043,.043,.748)
+ }
  b.box(garageGreen,x,.91,z,.78,1.82,.78);
  for(let y of [.19,1.75,1.97])b.box(gilt,x,y,z,.81,.09,.81,-1);
  b.box(0x304144,x,h-.19,z,1.05,.38,1.05)
@@ -209,6 +284,34 @@ function garageExterior(){
   for(let i=0;i<11;i++)b.bulb(x,2.49+i*.28,.4,.046,0xffc765,1.4)
  }
  b.done(face);
+ // Enclose the south stairwell and both deck returns. This side is
+ // visible through the last bay during the reverse landing shot.
+ const wing=new Batch();
+ wing.box(0x7e4336,-1.57,5.15,-8.23,15.85,10.3,.46,brick);
+ wing.box(garageGreen,-1.57,1.13,-8.5,15.85,2.26,.12);
+ wing.box(gilt,-1.57,2.26,-8.59,15.85,.102,.08,metal);
+ for(const y of [5.88,10.46]){
+  wing.box(concrete,-1.57,y,-8.11,16,.47,.8,masonry);
+  wing.box(snowWhite,-1.57,y+.3,-7.97,16.1,.16,.82);
+  wing.box(0x374b4b,-1.57,y,-28.36,15.9,.61,.49)
+ }
+ for(const z of [-8.33,-28.29]){
+  if(z<-20)wing.box(0x663c32,-1.57,8.19,z,15.8,4,.38,brick);
+  for(const x of [-8.98,-4.95,-.91,3.13,5.88]){
+   wing.box(concrete,x,5.16,z,.51,10.32,.74,masonry)
+  }
+  for(const x of [-6.97,-2.93,1.11]){
+   for(const y of z<-20?[8.3]:[3.63,8.3]){
+    wing.box(ink,x,y,z,3.14,2.17,.63);
+    for(const j of [-1,0,1]){
+     wing.box(j?0xffc57a:0xffe5b1,x+j*.95,y,z,.87,1.85,.65,.62)
+    }
+    for(const dy of [-.29,.49])wing.box(garageGreen,x,y+dy,z,3.14,.084,.71);
+    wing.box(concrete,x,y-1.1,z,3.38,.15,.92,masonry)
+   }
+  }
+ }
+ wing.done(district);
  // Solid spandrels and lit strips make the upper parking level visible.
  const upper=new Batch();
  for(let x of [-5.6,0,5.7]){
@@ -225,7 +328,11 @@ garageExterior();
 function garageInterior(){
  const b=new Batch();
  // End wall and open bays looking out over the snowy village.
- b.box(0x34484b,6.18,2.95,-18.3,.52,5.9,20.6);
+ b.box(0x455557,6.18,2.95,-18.3,.52,5.9,20.6,masonry);
+ for(let z=-27.5;z<-8;z+=1.7){
+  b.box(0x243637,5.908,3.91,z,.034,3.1,.029);
+  for(const y of [2.7,4.85])b.cyl(0x192e30,5.896,y,z+.18,.036,.055,.036,0,8,[0,0,pi/2])
+ }
  b.box(garageGreen,5.9,1.13,-18.3,.07,2.26,20.6);
  b.box(gilt,5.84,2.26,-18.3,.09,.102,20.6,-1);
  b.box(0x4e5d64,-1.54,.48,-28.4,15.9,.95,.38);
@@ -245,7 +352,11 @@ function garageInterior(){
   b.box(0x39494d,-1.6,5.51,z,15.9,.44,.58);
   for(let x of [-7,-2,3]){
    b.box(0x152325,x,5.26,z,2.72,.14,.43);
-   b.box(0xffe4ae,x,5.164,z,2.61,.068,.34,2.48);
+   for(const side of [-1,1]){
+    b.box(0xffefd0,x,5.164,z+side*.091,2.55,.061,.119,2.18);
+    b.box(0x768184,x+side*1.32,5.204,z,.099,.172,.46,metal)
+   }
+   for(const dx of [-.86,0,.86])b.box(0x4b5351,x+dx,5.139,z,.033,.046,.396);
    b.bulb(x,5.11,z,.115,0xffdd96,.54)
   }
  }
@@ -295,7 +406,7 @@ function garageInterior(){
 garageInterior();
 
 function parkedWagon(){
- const b=new Batch(),paint=0x386877,glass=0x112134;
+ const b=new Batch(),paint=0x275880,glass=0x182e42;
  function panel(color,y,w,h,d,r,z=0){
   b.put(new RoundedBoxGeometry(w,h,d,2,r),color,0,y,z,1,1,1,null,-1)
  }
@@ -305,18 +416,41 @@ function parkedWagon(){
  panel(ink,.32,1.94,.226,4.64,.089);
  panel(0xb0b5b6,.27,1.14,.143,4.66,.049);
  b.box(0xeee2bf,0,.68,2.313,.53,.155,.04);
+ // Tailgate glass, wiper, recessed plate and two-tone combination lamps.
+ b.box(0x153544,0,.69,2.292,.74,.288,.03);
+ b.box(gilt,0,.935,2.302,.193,.071,.029,metal);
+ b.box(ink,0,1.136,2.121,.82,.037,.042,0,[0,0,.076]);
+ b.box(ink,0,1.671,2.079,1.51,.079,.221);
+ b.box(0xb91e21,0,1.66,2.193,.61,.045,.03,enamel);
  for(let s of [-1,1]){
-  b.box(red,s*.67,.89,2.275,.45,.186,.08,-1);
+  b.box(ink,s*.684,.833,2.257,.427,.357,.12);
+  for(const [y,col] of [[.732,0xab1417],[.831,0xffcd76],[.93,0xd01824]]){
+   b.box(col,s*.684,y,2.319,.375,.088,.047,enamel)
+  }
+  b.box(0x9ca9af,s*.969,1.014,.13,.028,.044,3.75,metal);
+  b.box(ink,s*.964,.568,0,.054,.099,3.69);
+  for(const z of [-.48,.79]){
+   b.box(0x0f3441,s*.964,.792,z,.023,.513,.022);
+   b.box(0xb9b8a2,s*.978,.939,z-.17,.041,.047,.216,metal)
+  }
+  b.egg(paint,s*1.006,1.2,-.839,.124,.098,.17,enamel);
+  b.box(paint,s*.895,1.34,1.22,.045,.66,.099);
   b.box(paint,s*.895,1.34,.29,.045,.66,.114);
   b.box(ink,s*.64,1.77,.48,.084,.083,2.41);
   for(let z of [-1.4,1.39]){
    b.cyl(ink,s*.89,.355,z,.36,.23,.36,0,16,[0,0,pi/2]);
-   b.cyl(0x818790,s*1.01,.355,z,.224,.022,.224,-1,12,[0,0,pi/2])
+   b.cyl(0x596575,s*1.01,.355,z,.239,.022,.239,metal,20,[0,0,pi/2]);
+   b.cyl(ink,s*1.025,.355,z,.192,.018,.192,0,16,[0,0,pi/2]);
+   for(let j=0;j<5;j++){
+    const a=tau*j/5;
+    b.rod(0xc3c9ce,[s*1.043,.355,z],[s*1.043,.355+.197*sin(a),z+.197*cos(a)],.033,metal)
+   }
+   b.cyl(0x9fa9ac,s*1.054,.355,z,.085,.032,.085,metal,10,[0,0,pi/2])
   }
  }
  const wagon=b.done(district);
  wagon.position.set(-5.1,0,-25);
- for(let z of [-24,-17,-11]){
+ for(let z of [-24,-14]){
   const upper=wagon.clone();upper.position.set(-6.6,6.2,z);upper.rotation.y=-pi/2;district.add(upper)
  }
 }

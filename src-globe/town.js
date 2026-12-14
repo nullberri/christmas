@@ -318,7 +318,7 @@ function makeSet(){
   const parent=i===-3?cornerHouse:i<0?approach:outside;
   cottage(houses,x,-4.27-rand()*.41,6,4.57+rand()*1.64,tones[(i+5)%5],false,(i+4)%5);
   if(i>=1||i===-2)conifer(houses,x+2.88,-3.49,3+rand()*2,i%2===1);
-  lampPost(houses,x,-1.95);houses.done(parent);houses=new Batch()
+  lampPost(houses,i===-2?x-1.48:x,-1.95);houses.done(parent);houses=new Batch()
  }
  houses.box(snowWhite,25,.05,-5.01,38.22,.22,6.716);houses.done(outside);houses=new Batch();
  houses.box(snowWhite,-11.7,.05,-5,11.64,.22,6.7);houses.done(approach);houses=new Batch();
