@@ -4,7 +4,7 @@ const V=(...a)=>new T.Vector3(...a), C=v=>new T.Color(v),cv=$('world');
 const renderer=new T.WebGLRenderer({canvas:cv,alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
 const hdr=renderer.extensions.has('EXT_color_buffer_float');
 const scene=new T.Scene(),eye=new T.PerspectiveCamera(52,1,.055,180),mirror=eye.clone();
-const uni={time:{value:0},end:{value:0},warm:{value:1},height:{value:1000},light:{value:1},focus:{value:V()}};
+const uni={district:{value:0},time:{value:0},end:{value:0},warm:{value:1},height:{value:1000},light:{value:1},focus:{value:V()}};
 const group=(parent,x=0,y=0,z=0)=>{const o=new T.Group();o.position.set(x,y,z);parent.add(o);return o};
 function mesh(p,geo,m,x=0,y=0,z=0){let o=new T.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o}
 function shader(v,f,vars={},opts={}){return new T.ShaderMaterial({uniforms:{...uni,...vars},vertexShader:v,fragmentShader:f,...opts})}
@@ -15,40 +15,146 @@ const fogGL=`
 uniform float end;
 vec3 haze(vec3 col,vec3 p){float d=distance(cameraPosition,p);return mix(col,vec3(.014,.060,.075),min(.99,1.-exp(-.00125*max(0.,d-7.)*max(0.,d-7.)))*(1.-end));}
 `;
+// Negative lit values select finishes, positive values are emissive.
+// Keep the surface texture attached to the miniature when the camera moves.
+const metal=-1,enamel=-2,timber=-3,powderSnow=-4,velour=-5,masonry=-6,siding=-7,brick=-8;
+function grainMap(){
+ const bytes=new Uint8Array(256*256*4);
+ let state=10847;
+ for(let i=0;i<bytes.length;i++){
+  state=(Math.imul(state,1664525)+1013904223)>>>0;
+  bytes[i]=state>>>24
+ }
+ const tex=new T.DataTexture(bytes,256,256);
+ tex.generateMipmaps=true;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;
+ tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.needsUpdate=true;
+ return tex
+}
+const grain=grainMap();
 const solid=shader(`
  attribute vec3 paint; attribute float lit;
- varying vec3 P,N,K; varying float E;
- void main(){P=(modelMatrix*vec4(position,1.)).xyz;N=normalize(mat3(modelMatrix)*normal);K=paint;E=lit;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
- `varying vec3 P,N,K; varying float E;
- uniform float warm,time;
- `+fogGL+`
+ varying vec3 P,N,K,L; varying float E;
  void main(){
- vec3 n=normalize(N); vec3 v=normalize(cameraPosition-P);
- float rim=pow(1.-abs(clamp(dot(v,n),-1.,1.)),3.);
- float up=max(0.,n.y);
- float key=max(0.,dot(n,normalize(vec3(-.52,.87,.5))));
- float glow=pow(max(0.,sin(P.x*2.3+.12)*.5+.5),2.);
- vec3 lamp=vec3(1.,.42,.106)*(.33+glow*.77)*max(0.,.9-n.y*.7)*warm;
- vec3 lit=K*(vec3(.21,.31,.48)*(.68+up*.43)+key*vec3(.5,.6,.7)+lamp);
- if(E<0.){vec3 r=reflect(-v,n);lit=K*(.26+pow(.5+.5*sin(r.y*15.+r.x*4.),6.)*.89+.63*rim)+lit*.45;}
- if(E>0.)lit=K*E*(E>9.?1.:warm);
- if(E>0.&&E<1.6){float win=.8+.2*sin(P.x*5.4+P.z*2.8)*cos(P.y*2.98);lit*=win*vec3(.92,.71,.48);}
- if(E==0.)lit*=.76+.24*smoothstep(0.,.84,P.y);
- if(E<-.1&&max(K.r,max(K.g,K.b))<.69)lit*=.61;
- if(E==0.&&K.b>.75)lit*=.57;
- if(E==0.&&P.z< -3.14){
-  float seam=abs(fract(P.x*22.+.3*sin(3.*P.y))-.5);
-  lit*=.90+.10*smoothstep(.04,.11,seam)+.06*cos(P.y*102.+sin(P.x*32.));
+  P=(modelMatrix*vec4(position,1.)).xyz;
+  N=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);
+  L=position;K=paint;E=lit;
+  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+ }`,
+ `varying vec3 P,N,K,L; varying float E;
+ uniform float warm,time,district;
+ uniform sampler2D grain;
+ `+fogGL+`
+ // Cool skylight above and warm reflected lights below the horizon.
+ vec3 studio(vec3 r){
+  float y=r.y+.13*r.x;
+  float strip=exp(-125.*abs(y-.26)*abs(y-.26));
+  float window=exp(-36.*abs(y+.17)*abs(y+.17));
+  float softbox=pow(max(0.,dot(r,normalize(vec3(-.64,.75,.21)))),28.);
+  return vec3(.062,.083,.124)+vec3(.26,.41,.64)*max(0.,r.y)
+   +vec3(.92,1.,1.1)*(strip*.89+softbox*2.4)
+   +vec3(1.,.56,.21)*window*(.23+1.42*pow(.5+.5*cos(18.*r.x+5.*r.z),4.))*warm;
  }
- if(P.y<.31&&K.b>.45)lit*=mix(.33,1.,smoothstep(0.,.91,abs(P.z+3.62)));
- 
- gl_FragColor=vec4(haze(lit,P),1.);}`,{}, {side:T.DoubleSide});
+ void main(){
+  if(E>0.){
+   vec3 emission=K*E*(E>9.?1.:warm);
+   if(E<1.6)emission*=vec3(.92,.71,.48)*(.86+.14*sin(P.x*5.4+P.z*2.8)*cos(P.y*2.98));
+   gl_FragColor=vec4(haze(emission,P),1.);return;
+  }
+  vec3 n=normalize(N),v=normalize(cameraPosition-P),r=reflect(-v,n);
+  float rim=pow(1.-min(1.,abs(dot(v,n))),3.);
+  float up=max(n.y,0.);
+  float moon=max(0.,dot(n,normalize(vec3(-.49,.85,.39))));
+  float bounce=max(0.,dot(n,normalize(vec3(.77,.2,.67))));
+  float glow=.59+.21*cos(P.x*1.36+P.z*.63);
+  vec3 sky=mix(vec3(.108,.132,.195),vec3(.245,.353,.517),n.y*.5+.5);
+  vec3 key=vec3(.43,.53,.68)*moon;
+  vec3 lamp=vec3(1.,.46,.157)*warm*glow*(.17+.7*bounce+.19*(1.-up));
+  vec3 color=K*(sky+key+lamp);
+  float base=.64+.36*smoothstep(0.,.61,P.y);
+  if(E>-.5){
+   color*=base;
+   color+=vec3(.11,.16,.22)*rim*(.16+up)*(.18+K);
+  }else if(E>-1.5){
+   vec3 env=studio(r);
+   color=K*(env*1.28+.21)+color*.34+(.16+.74*K)*rim*.43;
+  }else if(E>-2.5){
+   color=color*.84+studio(r)*(.048+.29*rim);
+  }else if(E>-3.5){
+   vec2 uv=vec2(L.x+L.z,L.y);
+   float curl=.011*sin(uv.x*4.+uv.y*9.);
+   vec2 grainUV=vec2(.046*uv.x,.45*(uv.y+curl));
+   vec2 wood=texture2D(grain,grainUV).rg;
+   color*=base*(.86+.21*wood.x+.11*wood.y);
+  }else if(E>-4.5){
+   vec2 uv=L.xz+L.y*vec2(.69,.45);
+   float drift=texture2D(grain,uv*.008).r;
+   vec2 crystals=texture2D(grain,uv*.41).gb;
+   float dust=smoothstep(.83,.98,crystals.x)*max(0.,crystals.y-.5);
+   color=K*(vec3(.104,.162,.267)+vec3(.18,.211,.285)*moon+lamp*.29);
+   color*=.83+.2*drift+.13*crystals.x;
+   color+=dust*vec3(.67,.81,1.)*(up+.16);
+   color+=vec3(.024,.053,.078)*rim;
+   if(P.y<.32)color*=.61+.39*smoothstep(-.08,.29,P.y);
+  }else if(E>-5.5){
+   vec2 uv=vec2(L.x+.54*L.z,L.y-.63*L.z);
+   float nap=texture2D(grain,uv*1.45).r;
+   color*=base*(.81+.28*nap);
+   color+=rim*(K+.055)*(.39+.45*moon);
+  }else{
+   vec2 uv=vec2(L.x+L.z,L.y);
+   float grit=texture2D(grain,uv*.28).r;
+   float variation=texture2D(grain,uv*.009).g;
+   color*=base*(.75+.21*grit+.18*variation);
+   if(E< -6.5){
+    // Filter the joints as they approach a pixel in the distance.
+    vec2 tile=uv*vec2(2.35,4.7);
+    vec2 width=clamp(fwidth(tile),.002,1.);
+    if(E< -7.5)tile.x+=.5*mod(floor(tile.y),2.);
+    vec2 d=abs(fract(tile)-.5);
+    vec2 seams=smoothstep(.45-width*.5,.45+width*.5,d)*(1.-smoothstep(.17,.67,width));
+    if(E< -7.5)color=mix(color,vec3(.211,.17,.128),.39*max(seams.x,seams.y));
+    else color*=1.+(.5-fract(tile.y))*.143*(1.-width.y)-.37*seams.y;
+   }
+  }
+  gl_FragColor=vec4(haze(color,P),1.);
+ }`,{grain:{value:grain}}, {side:T.DoubleSide});
+// Premultiplied layers let a warm pool and a soft dark footprint share
+// a mesh. Ground effects can follow the character between snow and concrete.
+const spillMat=shader(`
+ attribute vec3 paint;attribute float lit;
+ varying vec2 uvPatch;varying float amount,falloff;
+ void main(){
+  uvPatch=paint.xy;amount=lit;
+  vec4 mv=modelViewMatrix*vec4(position,1.);
+  falloff=1.-smoothstep(23.,52.,-mv.z);
+  gl_Position=projectionMatrix*mv;
+ }`,`
+ varying vec2 uvPatch;varying float amount,falloff;
+ uniform float warm;
+ void main(){
+  float r2=dot(uvPatch,uvPatch);
+  float a=falloff*abs(amount)*pow(max(0.,1.-r2),3.);
+  gl_FragColor=amount<0.?vec4(.006,.011,.024,1.)*a:vec4(1.,.432,.107,0.)*a*warm;
+ }`,{},{transparent:true,premultipliedAlpha:true,depthWrite:false});
+function footprint(parent,w,d){
+ const b=new Batch();
+ b.spill(0,.006,0,w,d,-.63);
+ b.spill(.14,.006,.048,w*1.48,d*1.38,-.32);
+ return b.patches.done(parent,spillMat)
+}
 const unitBox=new T.BoxGeometry(),ball6=new T.SphereGeometry(1,8,5),balls=new T.IcosahedronGeometry(1,0);
 const cache=new Map();
 function cached(key,f){if(!cache.has(key))cache.set(key,f());return cache.get(key)}
+// Local random streams keep details on one model independent of the rest
+// of the village and of the animated glitter.
+function variation(seed){
+ let s=(seed*65536)>>>0;
+ return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}
+}
 class Batch{
  constructor(){this.p=[];this.n=[];this.k=[];this.e=[];this.index=[];this.ox=this.oy=this.oz=0;this.lamps=[]}
  put(geo,col,x,y,z,w=1,h=1,d=1,rot=null,e=0){
+  if(!e&&(col===0xd5e9ff||col===0xdceefa))e=powderSnow;
   let mat=new T.Matrix4().compose(V(x+this.ox,y+this.oy,z+this.oz),rot?.isQuaternion?rot:new T.Quaternion().setFromEuler(new T.Euler(...(rot||[0,0,0]))),V(w,h,d));
   let v=V(),nm=new T.Matrix3().getNormalMatrix(mat),k=C(col),a=geo.attributes,base=this.e.length;
   for(let i=0;i<a.position.count;i++){
@@ -58,7 +164,34 @@ class Batch{
   }
   let idx=geo.index?.array;if(idx)for(let i=0;i<idx.length;i++)this.index.push(base+idx[i]);else for(let i=0;i<a.position.count;i++)this.index.push(base+i)
  }
+ // Join closed rings with shared, smooth normals (top ring first).
+ loft(col,rings,e=0){
+  const geo=new T.BufferGeometry(),n=rings[0].length,idx=[];
+  geo.setAttribute('position',new T.Float32BufferAttribute(rings.flat(2),3));
+  for(let row=1;row<rings.length;row++)for(let j=0;j<n;j++){
+   const a=(row-1)*n+j,b=(row-1)*n+(j+1)%n;
+   idx.push(a,b,a+n,b,b+n,a+n)
+  }
+  geo.setIndex(idx);geo.computeVertexNormals();
+  this.put(geo,col,0,0,0,1,1,1,null,e)
+ }
+ // A continuous swept curve avoids seams at bends in antlers and trim.
+ sweep(col,points,r,e=0,n=6,steps=points.length*2,endRadius=r){
+  const curve=new T.CatmullRomCurve3(points.map(p=>V(...p)));
+  curve.arcLengthDivisions=steps*2;
+  const {normals,binormals}=curve.computeFrenetFrames(steps,false);
+  this.loft(col,curve.getSpacedPoints(steps).map((p,i)=>{
+   const radius=mix(r,endRadius,i/steps);
+   return Array.from({length:n},(_,j)=>{
+    const a=j*tau/n;
+    return p.clone().addScaledVector(normals[i],radius*cos(a)).addScaledVector(binormals[i],radius*sin(a)).toArray()
+   })
+  }),e)
+ }
  box(col,x,y,z,w,h,d,e=0,r=null){this.put(unitBox,col,x,y,z,w,h,d,r,e)}
+ round(col,x,y,z,w,h=w,d=w,e=0,rot=null){
+  this.put(cached('round',()=>new T.SphereGeometry(1,16,11)),col,x,y,z,w,h,d,rot,e)
+ }
  egg(col,x,y,z,w,h=w,d=w,e=0){this.put(ball6,col,x,y,z,w,h,d,null,e)}
  cyl(col,x,y,z,r,h,bt=r,e=0,n=16,rot=null){this.put(cached([r/bt,n].join(),()=>new T.CylinderGeometry(r/bt,1,1,n)),col,x,y,z,bt,h,bt,rot,e)}
  rod(col,a,b,r,e=0,n=6,r2=r){
@@ -67,15 +200,33 @@ class Batch{
  }
  line(col,points,r,e=0,n=6){for(let i=1;i<points.length;i++)this.rod(col,points[i-1],points[i],r,e,n)}
  tor(col,x,y,z,r,t,e=0,rot=null,n=36){let geo=cached('t'+[r,t,n],()=>new T.TorusGeometry(r,t,6,n));this.put(geo,col,x,y,z,1,1,1,rot,e)}
+ spill(x,y,z,w,d,strength){
+  const layers=this.patches??=new Batch();
+  const i=layers.e.length;
+  for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]){
+   layers.p.push(x+u*w,y,z+v*d);layers.n.push(0,1,0);
+   layers.k.push(u,v,0);layers.e.push(strength)
+  }
+  layers.index.push(i,i+1,i+2,i,i+2,i+3)
+ }
  bulb(x,y,z,r=.045,col=0xffbf60,b=1){this.lamps.push([x+this.ox,y+this.oy,z+this.oz,r,col,b])}
  done(parent,mat=solid){
-  const geom=new T.BufferGeometry();for(let [name,array,n] of [['position',this.p,3],['normal',this.n,3],['paint',this.k,3],['lit',this.e,1]])geom.setAttribute(name,new T.Float32BufferAttribute(array,n));
+  const geom=new T.BufferGeometry();
+  // Keep the many shared street meshes compact on mobile. Signed normals
+  // and linear RGB values need less storage than world positions.
+  if(mat===solid){
+   geom.setAttribute('normal',new T.Int8BufferAttribute(this.n.map(x=>Math.round(x*127)),3,true));
+   geom.setAttribute('paint',new T.Uint16BufferAttribute(this.k.map(x=>Math.round(x*65535)),3,true));
+  }
+  for(let [name,array,n] of [['position',this.p,3],['normal',this.n,3],['paint',this.k,3],['lit',this.e,1]])if(!geom.hasAttribute(name))geom.setAttribute(name,new T.Float32BufferAttribute(array,n));
   geom.setIndex(this.index);let obj=mesh(parent,geom,mat);
   if(parent===outside){
    geom.computeBoundingBox();const bound=geom.boundingBox,extent=V();bound.getSize(extent);
    if(extent.x<9.1){obj.geometry.computeBoundingSphere()}
   }
   if(this.lamps.length)glints(parent,this.lamps);
+  if(this.panes)this.panes.done(parent,windowGlass);
+  if(this.patches)this.patches.done(parent,spillMat);
   this.p=this.n=this.k=this.e=this.index=null;
   return obj
  }
@@ -117,16 +268,69 @@ const dome=mesh(scene,new T.SphereGeometry(104,32,16),shader(vp,`
 const makeRT=(mip=false)=>new T.WebGLRenderTarget(8,8,{type:hdr?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:mip,minFilter:mip?T.LinearMipmapLinearFilter:T.LinearFilter,depthBuffer:true});
 const buffer=makeRT(),refRT=makeRT(),blurRT=makeRT(true),screen=new T.Scene(),orth=new T.OrthographicCamera(-1,1,1,-1,0,2);
 const quadVert='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
-const bright=shader(quadVert,`varying vec2 v;uniform sampler2D tex;
- void main(){vec3 a=texture2D(tex,v).rgb;gl_FragColor=vec4(max(a-.52,vec3(0.)),1.);}`,{tex:{value:buffer.texture}});
+// Reuse the bloom prefilter's alpha channel for local contact shading.
+// Opposing depth samples cancel on a slope. Reject far silhouettes to
+// avoid outlining the sky and weight the result less during a dissolve.
+buffer.depthTexture=new T.DepthTexture(8,8);
+const bright=shader(quadVert,`
+ varying vec2 v;uniform sampler2D tex,depthMap;
+ uniform vec2 clip;uniform float reach;
+ float viewZ(vec2 uv){
+  float d=texture2D(depthMap,uv).r;
+  return clip.x/(1.-d*clip.y);
+ }
+ float horizon(vec2 uv,float z,float scale){
+  float dz=z-viewZ(uv);
+  return dz*inversesqrt(dz*dz+scale*scale)*(1.-smoothstep(.12,.72,abs(dz)));
+ }
+ float pairAO(vec2 dir,float z,float radius){
+  vec2 offset=dir*radius/vec2(textureSize(tex,0));
+  float span=z*radius/reach;
+  return max(0.,horizon(v+offset,z,span)+horizon(v-offset,z,span)-.11);
+ }
+ void main(){
+  vec3 a=texture2D(tex,v).rgb;
+  float z=viewZ(v),ao=0.;
+  if(z<65.){
+   float radius=clamp(.146*reach/z,2.,21.);
+   ao=pairAO(vec2(1.,0.),z,radius*.56)
+     +pairAO(vec2(0.,1.),z,radius*.56)
+     +pairAO(vec2(.707,.707),z,radius)
+     +pairAO(vec2(-.707,.707),z,radius);
+  }
+  gl_FragColor=vec4(max(a-.54,vec3(0.)),min(.62,.138*ao));
+ }`,{tex:{value:buffer.texture},depthMap:{value:buffer.depthTexture},
+ clip:{value:new T.Vector2(eye.near,1-eye.near/eye.far)},reach:{value:1000}});
 const film=shader(quadVert,`
- varying vec2 v;uniform sampler2D tex,bloom;uniform float end;
+ varying vec2 v;uniform sampler2D tex,bloom;
+ uniform float contact;
  vec3 b(float layer){return textureLod(bloom,v,layer).rgb;}
- void main(){vec3 a=texture2D(tex,v).rgb;
- a+=b(1.4)*.26+b(2.6)*.25+b(3.9)*.245+b(5.2)*.24;
- a*=1.-.49*dot(v-.5,v-.5);a*=.92;
- a=(a*(2.51*a+.03))/(a*(2.43*a+.59)+.14);
- a=pow(clamp(a,0.,1.),vec3(.48));gl_FragColor=vec4(a,1.);}`,{tex:{value:buffer.texture},bloom:{value:blurRT.texture}});
+ float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
+ // Resolve high-contrast diagonal edges before tone mapping. Leave
+ // flat areas, small lights and the separately composited type sharp.
+ vec3 resolve(){
+  vec2 px=1./vec2(textureSize(tex,0));
+  vec3 c=texture2D(tex,v).rgb;
+  vec3 n=texture2D(tex,v+vec2(0.,px.y)).rgb;
+  vec3 s=texture2D(tex,v-vec2(0.,px.y)).rgb;
+  vec3 e=texture2D(tex,v+vec2(px.x,0.)).rgb;
+  vec3 w=texture2D(tex,v-vec2(px.x,0.)).rgb;
+  float dx=luma(e-w),dy=luma(n-s);
+  float edge=abs(dx)+abs(dy);
+  float weight=smoothstep(.018,.161,edge/(.15+luma(c)));
+  vec2 tangent=vec2(dy,-dx)/max(.001,max(abs(dx),abs(dy)));
+  vec3 along=.5*(texture2D(tex,v+px*tangent*.62).rgb+texture2D(tex,v-px*tangent*.62).rgb);
+  return mix(c,along,weight*.62);
+ }
+ void main(){
+  vec3 a=resolve();
+  float ao=textureLod(bloom,v,.52).a*contact;
+  a*=1.-ao*vec3(1.,.96,.82);
+  a+=b(1.4)*.224+b(2.6)*.235+b(3.9)*.215+b(5.2)*.237;
+  a*=1.-.49*dot(v-.5,v-.5);a*=.94;
+  a=(a*(2.51*a+.03))/(a*(2.43*a+.59)+.14);
+  a=pow(clamp(a,0.,1.),vec3(.48));gl_FragColor=vec4(a,1.);
+ }`,{tex:{value:buffer.texture},bloom:{value:blurRT.texture},contact:{value:1}});
 const quad=mesh(screen,new T.PlaneGeometry(2,2),film);
 let pix=1;
 function resizeGL(){

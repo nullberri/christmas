@@ -17,3 +17,7 @@ The card loops a two-minute score in `src-globe/music.mp3`. The arrangement uses
 To change the arrangement, edit `score/arrange.py` and run `python score/arrange.py` with Python 3.10 or newer, NumPy, and FFmpeg installed. Run `npm run build` to bundle the rendered track.
 
 The earlier React gift page is preserved in `legacy/` with its own package files and Vite configuration.
+
+## Window displays
+
+The eight miniature interiors share one baked texture, `src-globe/windows.jpg`. The normal build embeds it directly. To regenerate it, run `blender -b --factory-startup -P art/windows.py` from the repository root, then rebuild. The script uses Blender 5.3 with Cycles and selects OptiX when available.

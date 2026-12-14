@@ -80,8 +80,7 @@ function buildStreets(){
  // Share the cottage meshes and trim between blocks.
  const facades=[0x892d2d,0x1a5148,0x2c415b,0x92462b].map((tone,i)=>{
   const house=new T.Group(),b=new Batch();
-  b.interiorParent=house;
-  cottage(b,0,0,5.7,4.6+i*.45,tone);b.done(house);
+  cottage(b,0,0,5.7,4.6+i*.45,tone,false,i);b.done(house);
   return house
  });
  function house(i,d,s){
@@ -192,45 +191,74 @@ const walkers=[
 ].map(([d,side,when,dir],i)=>{
  const palettes=[[0x17556b,0xffcb49,0xbc3125,0xe8a774],[0xab2543,0xfff1cd,0x156a58,0xad6d49],
   [0xe67c27,0x4c1f5f,0xffc567,0xffc399],[0x126553,0xffb233,0x921328,0xe19868]];
- const person=walker(...palettes[i%4],.9+i%3*.06,['beanie','earmuffs','gift'][i%3],streets);
+ const person=walker(...palettes[i%4],.9+i%3*.06,['beanie','earmuffs','gift','flap','beret'][i%5],streets);
  return {d,side,when,dir,person}
 });
 
 function santaCoat(b,torso){
- const wool=0xfff4dd,coat=0xce1329,leather=0x381c18;
- b.egg(coat,0,.26,0,.362,.454,.361);
- b.cyl(coat,0,.123,0,.338,.32,.378);
- b.cyl(wool,0,-.036,0,.388,.115);
- b.box(wool,.354,.115,0,.046,.245,.085);
- b.cyl(leather,0,.237,0,.371,.123);
- b.box(gilt,.383,.236,0,.045,.145,.19,-1);
- b.box(leather,.414,.236,0,.017,.081,.122);
- b.egg(0x915027,-.359,.326,-.16,.313,.389,.302);
- b.rod(0x904117,[-.38,.58,-.16],[-.34,.82,-.19],.079,0,10,.212);
- b.rod(gilt,[-.373,.63,-.16],[-.36,.682,-.164],.142,-1);
+ const wool=0xfff2d7,coat=0xcc1329,leather=0x351c18;
+ const ring=(y,r)=>Array.from({length:28},(_,i)=>[r*cos(tau*i/28),y,r*sin(tau*i/28)]);
+ const profile=(col,points,finish)=>b.loft(col,points.map(p=>ring(...p)),finish);
+ profile(coat,[[.68,.066],[.61,.223],[.507,.304],[.36,.355],[.205,.367],[.054,.397],[-.053,.401]],velour);
+ profile(wool,[[.034,.389],[.021,.412],[-.054,.418],[-.094,.41],[-.105,.332]],velour);
+ b.sweep(wool,[[.388,.012,0],[.367,.127,0],[.344,.316,0],[.306,.486,0]],.044,velour,9);
+ profile(leather,[[.284,.357],[.274,.379],[.162,.393],[.151,.368]],timber);
+ b.box(gilt,.394,.218,0,.036,.146,.194,metal);
+ b.box(leather,.416,.218,0,.015,.086,.133);
+ b.box(gilt,.429,.218,.032,.009,.016,.093,metal);
+ for(let y of [.335,.445])b.round(gilt,.397-(y-.33)*.39,y,0,.024,.032,.032,metal);
+ for(let i=0;i<24;i++){
+  const a=tau*i/24;
+  b.egg(wool,.384*cos(a),-.035,.384*sin(a),.052,.072,.052,velour)
+ }
+ // Gathered satchel with a cord around the neck and two small parcels.
+ b.round(0x8e4421,-.414,.309,-.16,.313,.376,.287,velour);
+ b.rod(0xa75626,[-.413,.579,-.16],[-.4,.82,-.19],.078,velour,16,.212);
+ b.tor(gilt,-.415,.624,-.17,.157,.029,metal,[pi/2,0,0],20);
+ for(let j=0;j<9;j++){
+  const a=j*tau/9;
+  b.rod(0x984a20,[-.41+.078*cos(a),.63,-.17+.078*sin(a)],[-.4+.177*cos(a),.81,-.19+.177*sin(a)],.028,velour,6,.06)
+ }
  for(const z of [-.27,-.09]){
   b.box(z<-.2?red:0x147653,-.412,.847,z,.158,.187,.159);
-  b.box(gilt,-.412,.847,z,.167,.198,.035,-1)
+  b.box(gilt,-.412,.847,z,.167,.198,.035,metal);
+  b.box(gilt,-.412,.847,z,.037,.198,.169,metal)
  }
  const head=group(torso,0,.835,0),h=new Batch();
  torso.userData.head=head;
- h.egg(wool,-.05,-.005,0,.245,.255,.263);
- h.egg(0xffbc8a,.04,.017,0,.222,.222,.232);
- h.egg(wool,.179,-.184,0,.195,.216,.242);
- for(let i=-2;i<=2;i++)h.egg(wool,.26,-.255+.025*i*i,.093*i,.103,.154,.093);
- h.egg(0x701d15,.347,-.126,0,.047,.061,.073);
- for(const s of [-1,1]){
-  h.egg(ink,.243,.065,s*.091,.026,.034,.024);
-  h.egg(wool,.235,.118,s*.096,.027,.023,.066);
-  h.egg(0xff8b71,.207,-.016,s*.139,.055,.049,.054);
-  h.egg(wool,.321,-.078,s*.087,.071,.053,.116);
-  h.tor(gilt,.261,.038,s*.092,.074,.009,-1,[0,pi/2,0],16)
+ h.round(wool,-.056,-.012,0,.246,.267,.264,velour);
+ h.round(0xffbc8a,.04,.017,0,.222,.223,.232);
+ h.round(wool,.166,-.193,0,.184,.219,.235,velour);
+ for(let i=-3;i<=3;i++){
+  const z=.066*i;
+  h.round(i%2?0xf6e7ce:wool,.243-.009*i*i,-.261+.012*i*i,z,.105,.165-.005*i*i,.086,velour,[i*.071,0,0])
  }
- h.egg(0xff9476,.289,-.007,0,.069,.062,.073);
- h.rod(coat,[0,.17,0],[-.16,.484,-.02],.281,0,12,.116);
- h.rod(coat,[-.14,.456,-.02],[-.4,.272,-.116],.129,0,9,.032);
- h.egg(wool,-.411,.257,-.116,.112);
- h.egg(wool,0,.199,0,.307,.1,.298);
+ h.round(0x681d17,.342,-.139,0,.022,.046,.073);
+ h.egg(0xf27061,.359,-.164,0,.006,.015,.038);
+ for(const s of [-1,1]){
+  h.round(0xe77659,.198,-.017,s*.147,.056,.051,.052);
+  h.round(ink,.241,.055,s*.091,.027,.033,.024,enamel);
+  h.egg(0xfffbe2,.265,.069,s*.083,.008,.009,.008,2);
+  h.sweep(wool,[[.246,.105,s*.035],[.248,.13,s*.089],[.202,.108,s*.171]],.016,velour,7,7,.025);
+  h.round(wool,.158,-.118,s*.19,.105,.14,.089,velour);
+  h.sweep(wool,[[.315,-.072,s*.009],[.341,-.083,s*.074],[.324,-.105,s*.143],[.276,-.075,s*.205]],.053,velour,9,12,.008);
+  h.tor(gilt,.272,.033,s*.097,.074,.008,metal,[0,pi/2,0],22);
+  h.rod(gilt,[.27,.041,s*.164],[.04,.035,s*.236],.008,metal);
+  h.egg(0xffbd86,.026,.02,s*.231,.052,.067,.036);
+  for(let i=0;i<4;i++)h.egg(wool,-.129+i*.05,-.128,s*.201,.071,.103,.056,velour)
+ }
+ h.rod(gilt,[.278,.043,-.025],[.278,.043,.025],.008,metal);
+ h.round(0xff9672,.29,-.012,0,.066,.058,.071);
+ h.egg(0xffc799,.35,.002,.012,.008,.009,.016);
+ // Curved cap, rolled brim and tufts around the pompom.
+ h.sweep(coat,[[0,.168,0],[-.052,.332,-.006],[-.199,.445,-.046],[-.339,.428,-.093],[-.43,.29,-.131]],.283,velour,20,18,.032);
+ h.round(wool,0,.199,0,.308,.091,.294,velour);
+ for(let i=0;i<20;i++){
+  const a=tau*i/20;
+  h.egg(wool,.263*cos(a),.197,.255*sin(a),.051,.078,.055,velour)
+ }
+ h.round(wool,-.43,.28,-.131,.111,.112,.111,velour);
+ for(let i=0;i<9;i++)h.egg(wool,-.43+.074*cos(i*2.4),.28+.068*sin(i*2.4),-.2,.043,.046,.04,velour);
  h.done(head)
 }
 const santa=walker(0xce1329,0xffefd4,0x9e1021,0xffbd8a,1.08,'santa',streets);
@@ -238,37 +266,54 @@ const companion=group(santa.root,1.33,0,.041),buck=group(companion,0,.436);
 const hooves=[];
 {
  const b=new Batch(),fur=0xc17a40,cream=0xffdfac,antlers=0x744022;
- b.egg(fur,0,0,0,.362,.192,.166);
- b.egg(cream,.19,.035,0,.144,.175,.152);
- b.rod(fur,[.182,.03,0],[.324,.313,0],.147,0,10,.098);
- b.rod(cream,[-.28,.04,0],[-.461,.22,0],.083,0,8,.012);
- b.egg(fur,.343,.331,0,.19,.167,.154);
- b.egg(cream,.491,.294,0,.122,.091,.103);
- b.egg(0xff1016,.592,.322,0,.067,.063,.067,2.4);
- b.bulb(.631,.328,.009,.047,0xff1c0c,1.3);
+ b.round(fur,0,0,0,.362,.193,.166,velour);
+ b.round(cream,.008,-.121,0,.248,.083,.116,velour);
+ b.round(fur,.201,.097,0,.157,.267,.157,velour,[0,0,-.41]);
+ b.round(cream,.297,.081,0,.101,.169,.126,velour,[0,0,-.44]);
+ b.round(fur,-.348,.119,0,.063,.16,.07,velour,[0,0,.84]);
+ b.round(cream,-.352,.092,0,.058,.143,.073,velour,[0,0,.91]);
+ b.round(fur,.343,.331,0,.19,.168,.155,velour);
+ b.round(cream,.484,.294,0,.133,.094,.111,velour);
+ b.round(0xff1016,.592,.322,0,.068,.061,.071,2.4);
+ b.egg(0xffddbf,.64,.355,.024,.013,.013,.013,3.2);
+ b.bulb(.631,.328,.009,.049,0xff1c0c,1.32);
  for(const s of [-1,1]){
   const z=.099*s;
-  b.egg(ink,.456,.376,z,.028,.038,.027);
-  b.egg(0xffffff,.471,.392,z*1.18,.011);
-  b.rod(fur,[.263,.4,z],[.147,.5,z*2],.066,0,7,.016);
-  b.line(antlers,[[.3,.442,z],[.218,.64,z*1.47],[.263,.759,z*1.73]],.028);
-  b.line(antlers,[[.22,.606,z*1.39],[.112,.658,z*1.57],[.086,.748,z*1.67]],.026);
-  b.rod(antlers,[.231,.67,z*1.54],[.335,.696,z*1.6],.022);
+  for(let j=0;j<4;j++){
+   const x=-.244+j*.068,y=.069+.037*(j%2);
+   const side=.166*sqrt(1-(x/.362)**2-(y/.193)**2);
+   b.egg(cream,x,y,side*s,.018,.016,.013,velour)
+  }
+  b.round(ink,.456,.376,z,.031,.041,.031,enamel);
+  b.egg(0xffffff,.471,.391,z*1.23,.011,.011,.011,1.92);
+  b.round(fur,.2,.431,z*1.55,.112,.051,.069,velour,[s*.14,s*.56,-.39]);
+  b.round(0xf6bc90,.211,.435,z*1.74,.084,.029,.063,velour,[s*.14,s*.56,-.39]);
+  b.sweep(antlers,[[.301,.436,z],[.235,.597,z*1.47],[.235,.682,z*1.76],[.293,.778,z*2.06]],.035,timber,8,10,.012);
+  b.sweep(antlers,[[.238,.604,z*1.46],[.124,.668,z*1.82],[.086,.754,z*1.91]],.029,timber,7,7,.011);
+  b.sweep(antlers,[[.245,.661,z*1.67],[.318,.689,z*1.6],[.356,.736,z*1.53]],.022,timber,7,7,.008);
   for(const front of [-1,1]){
    const l=new Batch();
-   l.rod(fur,[0,0,0],[0,-.34,0],.058,0,8,.036);
-   l.egg(0x38231b,.012,-.337,0,.057,.046,.046);
+   l.round(fur,0,-.044,0,.077,.127,.064,velour);
+   l.rod(fur,[0,-.086,0],[-.016*front,-.213,0],.061,velour,10,.036);
+   l.rod(fur,[-.016*front,-.213,0],[.008,-.319,0],.044,velour,10,.033);
+   l.cyl(cream,.007,-.286,0,.039,.049,.038,velour,9);
+   l.round(0x38231b,.014,-.337,0,.056,.047,.046,enamel);
    const leg=l.done(buck);
    leg.position.set(.222*front,-.057,z);
    hooves.push({leg,front,s})
   }
  }
- for(let i=0;i<4;i++)b.cyl(i%2?0xc31624:0x105041,.253+i*.015,.14+i*.03,0,.166,.032);
- b.egg(gilt,.435,.107,0,.059,.062,.059,-1);
- b.box(red,.136,.027,.159,.088,.254,.046,0,[0,0,-.39]);
+ for(let i=0;i<4;i++)b.cyl(i%2?0xc31624:0x105041,.253+i*.014,.14+i*.033,0,.169,.038,.17,velour,22,[0,0,-.32]);
+ b.tor(gilt,.445,.126,0,.024,.009,metal,[0,pi/2,0],14);
+ b.round(gilt,.438,.068,0,.061,.061,.061,metal);
+ b.tor(0x965326,.438,.066,0,.058,.005,metal,[pi/2,0,0],16);
+ b.egg(ink,.491,.048,0,.009);
+ for(const s of [-1,1]){
+  b.box(red,.137,.036,s*.163,.094,.241,.039,velour,[0,0,-.39]);
+  for(let i=0;i<2;i++)b.box(0xffde86,.091+.011*i,-.063+.024*i,s*.163,.096,.01,.042,velour,[0,0,-.39])
+ }
  b.done(buck);
- const shadow=new Batch();
- shadow.egg(0x8296b2,0,.001,0,.402,.008,.178);shadow.done(companion);
+ footprint(companion,.72,.39);
  const lead=new Batch();
  lead.line(0xb01523,[[0,0,0],[.305,-.173,.07],[.6,-.277,.158],[.871,-.335,.286],[1.108,-.348,.398]],.022);
  lead.done(santa.root).position.set(.427,.955,-.4)

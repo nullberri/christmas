@@ -18,7 +18,7 @@ if(process.argv.includes('movie')){
 }
 const result=es.buildSync({stdin:{contents:input,resolveDir:__dirname},bundle:true,minify:true,write:false,target:'safari16',legalComments:'none'});
 let doc=read('layout.html').replace('/* JS */',()=> '/* '+fs.readFileSync('THREE-LICENSE.txt','utf8')+' */\n'+result.outputFiles[0].text.replaceAll('</script','<\\/script'));
-for(let name of ['seal.jpg','music.mp3','lock.mp3'])doc=doc.replace(name,'data:'+(name.endsWith('jpg')?'image/jpeg':'audio/mpeg')+';base64,'+fs.readFileSync(path.join(__dirname,'src-globe',name)).toString('base64'));
+for(let name of ['seal.jpg','windows.jpg','music.mp3','lock.mp3'])doc=doc.replace(name,'data:'+(name.endsWith('jpg')?'image/jpeg':'audio/mpeg')+';base64,'+fs.readFileSync(path.join(__dirname,'src-globe',name)).toString('base64'));
 fs.mkdirSync('docs',{recursive:true}); fs.writeFileSync(process.argv.includes('movie')?'render.html':'docs/index.html',doc);
 if(!process.argv.includes('movie')){
  const icons=['favicon.ico','apple-touch-icon.png','gift-192.png','gift-512.png'];

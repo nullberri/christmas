@@ -1,4 +1,3 @@
-uni.district={value:0};
 const streetMat=shader(vp,`
  varying vec3 P;uniform sampler2D mirrorMap,routeMask;uniform mat3 routeUV;uniform vec2 resolution,forward;uniform vec3 focus;uniform float end,light,district;
  float hash(vec2 p){vec3 h=fract(vec3(p.xyx)*.1031);h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);}
@@ -58,17 +57,29 @@ const glass=mesh(globe,new T.SphereGeometry(R,80,55,0,tau,0,2.043),shader(vp,`
  varying vec3 P,N;uniform float end;
  void main(){
  vec3 n=normalize(N);vec3 v=normalize(cameraPosition-P);float d=max(0.,dot(v,n));
- float a=pow(1.-d,2.31);vec3 r=reflect(-v,n);
+ float a=pow(max(0.,1.-d),3.8);vec3 r=reflect(-v,n);
  float flare=exp(-380.*pow(r.x+.43,2.)-17.*pow(r.y-.87,2.)-11.*pow(r.z+.27,2.));
  float strip=exp(-200.*pow(r.x-.86,2.)-4.*pow(r.y-.45,2.)-32.*pow(r.z+.24,2.));
- vec3 h=vec3(.98,.85,.61)*a*.58+vec3(.73,.95,1.)*(flare*.47+.19*strip+.011);
+ // A thin reflected rim with a second highlight just inside the glass.
+ float edge=exp(-320.*(d-.164)*(d-.164));
+ vec3 h=mix(vec3(.43,.7,.92),vec3(1.,.78,.39),.5-.5*n.y)*(a*.49+.092*edge)
+  +vec3(.73,.95,1.)*(flare*.56+.24*strip+.006);
  gl_FragColor=vec4(h*end,1.);
  }`,{}, {transparent:true,blending:T.AdditiveBlending,depthWrite:false}));glass.renderOrder=7;
 let stand=new Batch();
-for(let [y,r,t,d,col,e] of [[-.166,8.6,.21,8.6,snowWhite,0],[-.246,8.74,.34,8.75,gilt,-1],[-.539,8.62,.282,8.39,0x62101a,-1],[-1.305,8.4,1.36,8.71,0x780715,-1],[-2.08,8.77,.193,8.85,gilt,-1],[-2.419,8.84,.512,9.167,0x4b0a12,-1],[-2.75,9.153,.224,9.168,gilt,-1]]){
+for(let [y,r,t,d,col,e] of [[-.166,8.6,.21,8.6,snowWhite,0],[-.246,8.74,.34,8.75,gilt,-1],[-.539,8.62,.282,8.39,0x62101a,-1],[-1.305,8.4,1.36,8.71,0x780715,-1],[-2.08,8.77,.193,8.85,gilt,-1],[-2.402,8.84,.462,9.127,0x4b0a12,enamel],[-2.75,9.145,.236,9.168,gilt,-1]]){
  stand.cyl(col,0,y-4.25,0,r,t,d,e,80)
 }
 for(let i=0;i<104;i++)stand.bulb(8.674*sin(tau*i/104),-4.91,8.674*cos(tau*i/104),.051,0xffb451,.79);
+for(const [y,r,t] of [[-.123,8.709,.071],[-.424,8.656,.054],[-1.891,8.693,.027],[-2.629,9.104,.055]]){
+ stand.tor(gilt,0,y-4.25,0,r,t,metal,[pi/2,0,0],112)
+}
+for(let i=0;i<32;i++){
+ const a=i*pi/16;
+ if(abs(sin(a))<.54)continue;
+ const X=8.61*sin(a),Z=8.61*cos(a);
+ stand.put(balls,gilt,X,-5.588,Z,.109,i%2?.229:.127,.079,[0,a,0],metal)
+}
 stand.done(globe);
 for(let i=0;i<2;i++){
  let plaque=stamp(globe,i?'M E R R Y   C H R I S T M A S':'M O N I Q U E',i?9.47:7.38,1.078,0,-5.588,0,i?69:104);
@@ -99,12 +110,12 @@ function flurry(count,kind){
   if(x.x> -9.5&&x.z< -8.&&x.z> -28.6)opacity=0.;
   if(x.z< -28.6)size=2.6;
  }
- if(kind>0.)opacity=end*.128*(.3+.7*phase);
+ if(kind>0.)opacity=end*.084*(.3+.7*phase);
  gl_PointSize=kind>0.?max(2.,height*phase*.086):clamp(size*height*(.006+.028*phase)/max(.1,-pos.z),1.,18.);
  gl_Position=projectionMatrix*pos;
  }`,`varying float opacity,phase;uniform float kind;
  void main(){float d=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.1,1.,d));
- vec3 col=vec3(.99,.96,.85);if(kind>0.){a=.7*(1.-smoothstep(.7,1.,d));col=mix(vec3(.38,.07,.01),vec3(.98,.56,.08),phase);}
+ vec3 col=vec3(.99,.96,.85);if(kind>0.){a=.71*(1.-smoothstep(.42,1.,d));col=mix(vec3(.38,.07,.01),vec3(.98,.56,.08),phase);}
  gl_FragColor=vec4(col*opacity*a,1.);}`,{kind:{value:kind}},{blending:T.AdditiveBlending,transparent:true,depthWrite:false});
  let pts=new T.Points(geo,mat);pts.frustumCulled=false;scene.add(pts);return pts
 }
@@ -292,9 +303,10 @@ const dissolve=shader(quadVert,`
 function renderWorld(target,backgroundOnly=false){
  const weight=uni.height.value;
  mirror.copy(eye);mirror.position.y*=-1;mirror.lookAt(look.x,-look.y,look.z);
+ farDust.visible=false;
  road.visible=globe.visible=flakes.visible=false;uni.height.value=weight*.5;
  renderer.setRenderTarget(refRT);renderer.render(scene,mirror);
- road.visible=flakes.visible=true;globe.visible=uni.end.value>.01;uni.height.value=weight;
+ road.visible=flakes.visible=true;farDust.visible=globe.visible=uni.end.value>.01;uni.height.value=weight;
  if(backgroundOnly){
   vehicle.visible=parkedSleigh.visible=false;
   if(globe.visible)glass.visible=flakes.visible=false
@@ -322,9 +334,11 @@ function paint(t,elapsed=t){
   if(blend===1)enterGlobe();
   renderWorld(buffer)
  }
- finishRender()
+ finishRender(blend)
 }
-function finishRender(){
+function finishRender(blend=0){
+ bright.uniforms.reach.value=.5*buffer.height*eye.projectionMatrix.elements[5];
+ film.uniforms.contact.value=1-4*blend*(1-blend);
  quad.material=bright;renderer.setRenderTarget(blurRT);renderer.render(screen,orth);
  quad.material=film;renderer.setRenderTarget(null);renderer.render(screen,orth)
 }

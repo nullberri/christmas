@@ -67,7 +67,8 @@ function setupTimeline(){
  }
  seek.onchange=seek.onpointerup=seek.onpointercancel=seek.onblur=finish
 }
-load(seal,'seal.jpg').then(()=>{
+Promise.all([load(seal,'seal.jpg'),load(roomAtlas.image,'windows.jpg')]).then(()=>{
+ roomAtlas.needsUpdate=true;
  prepare();show(-1);$('load').hidden=true;
  if(demo)setupTimeline();
  requestAnimationFrame(update)

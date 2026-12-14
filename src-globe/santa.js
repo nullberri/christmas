@@ -91,41 +91,63 @@ flight.visible=false;
  rider.position.set(-.34,.956,0);rider.rotation.y=pi;
  for(const animal of flyingTeam){
   const {deer,side:s}=animal;
-  const harness=new Batch();
-  harness.egg(gilt,-.45,.2,s*.18,.067,.067,.067,-1);
-  harness.bulb(-.45,.2,s*.21,.047,0xffbd41,1.7);
-  for(const side of [-1,1]){
-   harness.egg(ink,-.675,.471,.128*side,.03);
-   harness.egg(0xb4693f,-.451,.5,.183*side,.082,.046,.095)
-  }
-  harness.done(deer)
-  const strap=new Batch();
-  strap.rod(0xc61120,[0,-.01,0],[-.13,.02,0],.252);
-  animal.landingStrap=strap.done(deer);
-  // From behind, follow the neck taper and clear the back at the withers.
   const tack=new Batch();
-  tack.rod(0xd31324,[-.385,.154,0],[-.455,.298,0],.226,0,24,.203);
-  tack.rod(gilt,[-.385,.154,0],[-.394,.173,0],.23,-1,24,.227);
-  tack.rod(gilt,[-.446,.279,0],[-.455,.298,0],.21,-1,24,.207);
-  tack.rod(0xc61120,[.02,0,0],[-.144,0,0],.257,0,24);
-  animal.povHarness=tack.done(deer)
+  tack.rod(0xa60920,[-.385,.154,0],[-.455,.298,0],.226,velour,24,.203);
+  tack.rod(gilt,[-.385,.154,0],[-.394,.173,0],.23,metal,24,.227);
+  tack.rod(gilt,[-.446,.279,0],[-.455,.298,0],.21,metal,24,.207);
+  // Follow the barrel rather than cutting a cylinder through the fur.
+  const girth=(x,r)=>Array.from({length:24},(_,i)=>{
+   const a=i*tau/24;
+   return [x,.273*r*cos(a)-.008,.23*r*sin(a)]
+  });
+  tack.loft(0x9e101f,[girth(.02,1),girth(-.126,1)],velour);
+  for(const x of [.012,-.117])tack.loft(gilt,[girth(x+.008,1.008),girth(x-.008,1.008)],metal);
+  for(const side of [-1,1]){
+   tack.egg(gilt,-.427,.22,side*.207,.047,.047,.027,metal);
+   tack.egg(gilt,-.071,.014,side*.232,.059,.059,.028,metal);
+   tack.egg(0x1d554c,-.071,.014,side*.254,.034,.034,.017,enamel);
+   tack.egg(gilt,-.24,.313,side*.058,.032,.034,.034,metal)
+  }
+  tack.bulb(-.427,.22,s*.225,.036,0xffbd41,1.15);
+  tack.done(deer)
  }
  // Foreground brass rim, reins and fur cuffs in Santa's field of view.
  const hands=new Batch();
- hands.box(red,0,-.476,-.658,1.45,.175,.1);
- hands.rod(gilt,[-.73,-.384,-.66],[.73,-.384,-.66],.029,-1,12);
- for(const s of [-1,1]){
-  hands.rod(0xc30f23,[s*.259,-.35,-.23],[s*.147,-.284,-.46],.097);
-  for(let i=0;i<10;i++){
-   const a=i*tau/10;
-   hands.egg(fur,s*(.167+.077*cos(a)),-.326+.075*sin(a),-.4+.041*cos(a),.042)
-  }
-  hands.egg(0xbe1021,s*.144,-.273,-.485,.077,.079,.097);
-  hands.egg(0xd62021,s*.092,-.244,-.493,.039,.042,.053);
-  hands.tor(gilt,s*.126,-.237,-.488,.039,.009,-1);
-  for(let j=0;j<7;j++)hands.bulb(s*(.04+j*.071),-.388,-.694,.008,0xffba53,1.52)
+ hands.box(0x760c1a,0,-.497,-.673,1.45,.15,.089,enamel);
+ hands.rod(gilt,[-.73,-.411,-.66],[.73,-.411,-.66],.017,metal,16);
+ for(let j=-6;j<=6;j++){
+  hands.egg(gilt,j*.052,-.448,-.624,.006,.006,.006,metal);
+  hands.bulb(j*.052,-.448,-.618,.007,0xffba53,1.21)
  }
- hands.done(cockpit)
+ // Mittens face the viewer, with stitched stars and a sheepskin cuff.
+ for(const s of [-1,1]){
+  hands.rod(0xbb102b,[s*.19,-.451,-.368],[s*.138,-.337,-.474],.068,velour,16,.059);
+  const mitten=[.61,0,s*.169];
+  hands.round(0xa51227,s*.126,-.282,-.514,.055,.082,.056,velour,mitten);
+  hands.round(0xc61a2b,s*.083,-.26,-.525,.031,.05,.036,velour,[.64,0,-s*.42]);
+  hands.tor(gilt,s*.129,-.212,-.528,.025,.005,metal,[0,s*.5,0],24);
+  for(let i=0;i<14;i++){
+   const a=i*tau/14;
+   hands.round(fur,s*(.145+.059*cos(a)),-.334+.038*sin(a),-.464+.046*sin(a),.022,.024,.025,velour)
+  }
+  // Project each stitch onto the turned ellipsoid so it stays on top
+  // of the wool even at the edge of the cockpit.
+  const turn=new T.Quaternion().setFromEuler(new T.Euler(...mitten));
+  const center=V(s*.126,-.282,-.514);
+  const stitch=(x,y)=>{
+   const dir=V(-s*.22+x,.51+y,.86-.49*y).applyQuaternion(turn.clone().invert());
+   const scale=V(.055,.082,.056);
+   return dir.divide(scale).normalize().multiply(scale).multiplyScalar(1.037)
+    .applyQuaternion(turn).add(center).toArray()
+  };
+  for(let i=0;i<6;i++){
+   const a=i*pi/3+.28;
+   const p=(r,angle=a)=>stitch(r*sin(angle),r*cos(angle));
+   hands.sweep(0xffdfa2,[p(0),p(.24),p(.46)],.00146,velour,5,6);
+   for(let d of [-1,1])hands.rod(0xffdfa2,p(.21),p(.336,a+.39*d),.00121,velour)
+  }
+ }
+ hands.done(cockpit).position.set(0,-.027,-.037)
 }
 // The original tracking shot only sees one side of Mateo. Fill in the
 // opposite block for the view over the roofs.
@@ -133,8 +155,8 @@ const roofs=group(flight);
 {
  const trims=new Batch();
  for(let i=0;i<4;i++){
-  const h=new T.Group(),b=new Batch();b.interiorParent=h;
-  cottage(b,0,0,6.08,4.4+i*.53,[0x89322b,0x165145,0x383855,0x7d4b29][i]);b.done(h);
+  const h=new T.Group(),b=new Batch();
+  cottage(b,0,0,6.08,4.4+i*.53,[0x89322b,0x165145,0x383855,0x7d4b29][i],false,i+1);b.done(h);
   for(let j=0;j<3;j++){
    const x=-16.8+6.2*(i+j*4);
    const home=h.clone();home.position.set(x,0,6.36);home.rotation.y=pi;roofs.add(home);
@@ -178,7 +200,7 @@ function mateoFlyover(t){
   deer.position.y-=(front?1.57:2.43)+.31*gaze;
   deer.rotation.y=side*(.087+.055*sin(u*2.5))
  }
- tightenTraces(flyingTeam,-.532,-.229-.04*gaze+.008*sin(t*4.32),.129)
+ tightenTraces(flyingTeam,-.609,-.239-.04*gaze+.008*sin(t*4.32),.129)
 }
 
 // Molino runs along x = -15. The garage opens to the right at z = -17.
@@ -214,8 +236,7 @@ function molinoLanding(t,land){
 function santaFlight(t){
  const pov=t<8.6,land=step(t,10.36,11.55);
  flight.visible=true;roofs.visible=cockpit.visible=pov;rider.visible=!pov;
- for(const [i,{deer,legs,front,povHarness,landingStrap}] of flyingTeam.entries()){
-  povHarness.visible=pov;landingStrap.visible=!pov;
+ for(const [i,{deer,legs,front}] of flyingTeam.entries()){
   const phase=7.8*t+i*1.9;
   deer.rotation.y=0;
   deer.position.y=mix(1.03+.094*sin(phase)+(front&&!pov?.35:0),.785,land);

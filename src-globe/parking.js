@@ -118,8 +118,7 @@ function sideStreet(){
  row.rotation.y=pi/2;
  for(let i=-1;i<=3;i++){
   const h=new Batch();
-  h.interiorParent=row;
-  cottage(h,i*6.2,0,6.08,4.95+rand()*1.62,[0x90342c,0x25433b,0x303e58][(i+3)%3]);
+  cottage(h,i*6.2,0,6.08,4.95+rand()*1.62,[0x90342c,0x25433b,0x303e58][(i+3)%3],false,(i+1)%5);
   h.done(row)
  }
  // Repeat the block beyond the entrance, sharing its geometry. Keep the
@@ -288,8 +287,7 @@ function garageInterior(){
  // Keep the garage backdrop behind the east-side cottages, clear of Molino.
  for(let j=0;j<=2;j++){
   const house=new Batch();
-  house.interiorParent=district;
-  cottage(house,j*6.24,-37.1,6,5+rand()*2,j%2?0x1c5347:0x87382f);
+  cottage(house,j*6.24,-37.1,6,5+rand()*2,j%2?0x1c5347:0x87382f,false,j+1);
   conifer(house,j*6.24+2.87,-33.74,4.52+rand()*2.3);
   house.done(district)
  }
@@ -336,30 +334,52 @@ function makeParkedSleigh(){
  shape.lineTo(-1.07,.44);shape.quadraticCurveTo(-1.55,.45,-1.69,1.27);
  const sideWall=new T.ExtrudeGeometry(shape,{depth:.068,bevelThickness:.022,bevelSize:.026,bevelSegments:2});
  b.box(velvet,0,.52,0,2.64,.21,1.47);
- b.box(ruby,-1.475,.86,0,.146,.817,1.48,-1,[0,0,.367]);
- b.box(ruby,1.56,1.109,0,.195,1.25,1.51,-1,[0,0,-.202]);
- b.box(velvet,-.31,.774,0,1.12,.37,1.4);
- b.box(velvet,.169,1.136,0,.232,.944,1.42,0,[0,0,-.174]);
+ b.box(ruby,-1.475,.86,0,.146,.817,1.48,enamel,[0,0,.367]);
+ b.box(ruby,1.56,1.109,0,.195,1.25,1.51,enamel,[0,0,-.202]);
+ // Padded bench, tufting and piping under the fur roll.
+ b.put(new RoundedBoxGeometry(1.13,.38,1.42,2,.112),velvet,-.31,.774,0,1,1,1,null,velour);
+ b.put(new RoundedBoxGeometry(.242,.944,1.426,2,.079),velvet,.169,1.136,0,1,1,1,[0,0,-.174],velour);
+ for(let j=0;j<2;j++)for(let k=-2;k<=2;k++){
+  const y=1.115+.251*j,z=.251*k;
+  b.round(0x891328,.045+.044*j,y,z,.081,.158,.156,velour);
+  b.egg(brass,-.034+.044*j,y,z,.021,.031,.031,metal)
+ }
+ for(let i=-7;i<=7;i++)b.round(cream,.251,1.582,i*.101,.097,.092,.084,velour);
  b.rod(cream,[.266,1.591,-.742],[.266,1.591,.742],.093);
  for(let s of [-1,1]){
   const z=s*.75;
-  b.put(sideWall,ruby,0,0,z-.034,1,1,1,null,-1);
-  b.line(brass,rim.map(([x,y])=>[x,y,z]),.061,-1,10);
-  b.line(brass,[[-1.5,.79,z],[-1.26,.52,z],[1.2,.52,z],[1.48,.63,z]],.04,-1);
+  b.put(sideWall,ruby,0,0,z-.034,1,1,1,null,enamel);
+  const face=.818*s;
+  b.sweep(brass,rim.map(([x,y])=>[x,y,z]),.061,metal,12,44);
+  b.sweep(brass,[[-1.53,.82,face],[-1.295,.561,face],[-.88,.512,face],[1.18,.512,face],[1.44,.648,face]],.028,metal);
+  // Scrollwork follows the change in height from the footwell to the back.
+  for(const side of [-1,1]){
+   const dx=side===1?.512:.855;
+   const filigree=[[.08,.12],[.38,.16],[.78,.015],[1,.073],[1.06,.19],[.939,.246],[.857,.156]];
+   const pts=filigree.map(([a,h])=>[.85+side*a*dx,.827+h+side*a*.187,face]);
+   b.sweep(brass,pts,.019,metal,6,21,.01);
+   b.egg(brass,...pts.at(-1),.034,.034,.034,metal)
+  }
+  for(let j=0;j<3;j++){
+   const x=-.397-j*.378;
+   b.put(balls,brass,x,.673,face,.064,.087,.026,null,metal)
+  }
   for(let x of [-1.04,1.03])b.rod(brass,[x,.075,z*.87],[x*.84,.54,z*.87],.078,-1);
   const runner=[[1.87,.07,z*.87],[-1.54,.07,z*.87]];
   for(let i=0;i<=40;i++){
    const a=i*.139,r=.473-.052*a;
    runner.push([-1.54-r*sin(a),.543-r*cos(a),z*.87])
   }
-  b.line(brass,runner,.066,-1,10);
+  b.sweep(brass,runner,.066,metal,12,74);
   b.egg(brass,...runner[runner.length-1],.115,.115,.115,-1);
   for(let i=0;i<rim.length;i++){
    const [x,y]=rim[i];b.bulb(x,y-.076,z*1.12,.043,0xffbf55,1.32)
   }
+  b.tor(brass,.89,1.055,face,.26,.015,metal);
+  b.egg(0x156356,.89,1.055,face,.101,.101,.045,enamel);
   for(let k=0;k<8;k++){
    let a=k*pi/4;
-   b.rod(brass,[.89,1.055,z*1.083],[.89+.32*cos(a),1.055+.32*sin(a),z*1.083],.054,-1,6,.009)
+   b.rod(brass,[.89+.061*cos(a),1.055+.061*sin(a),face],[.89+.327*cos(a),1.055+.327*sin(a),face],.042,metal,6,.006)
   }
  }
  b.rod(brass,[-1.66,1.272,-.81],[-1.66,1.272,.81],.055,-1);
@@ -368,23 +388,38 @@ function makeParkedSleigh(){
  frontTrim.rotation.y=-pi/2;
  const greenery=new Batch();
  wreath(greenery,0,0,0,.294);
+ for(const side of [-1,1]){
+  const x=side*.693;
+  greenery.box(brass,x,-.012,-.097,.048,.659,.042,metal,[.367,0,0]);
+  greenery.cyl(0x3a1313,x,.169,.037,.094,.301,.096,metal,8);
+  greenery.cyl(0xffbf59,x,.173,.043,.099,.211,.092,2.58,8);
+  greenery.cyl(brass,x,.329,.052,.041,.104,.138,metal,8);
+  greenery.egg(brass,x,.397,.052,.039,.061,.039,metal);
+  greenery.bulb(x,.181,.153,.13,0xffb74d,1.18)
+ }
  greenery.done(frontTrim);
  // Oversized sack, Santa's cap on the seat and ribboned parcels.
- b.egg(0x851324,1.083,1.531,.152,.596,.795,.599);
- b.cyl(0x9e1521,1.15,2.327,.152,.334,.363,.089);
- b.tor(brass,1.15,2.216,.152,.186,.041,-1,[pi/2,0,0]);
- for(let [x,y,z,w,col] of [[.82,1.788,-.43,.535,0x11684b],[1.298,1.934,-.39,.426,0xc24a23],[.68,2.18,-.35,.349,0xe99e35]]){
-  b.box(col,x,y,z,w,w,w);
-  b.box(cream,x,y,z,.085,w+.011,w+.011);
-  b.box(cream,x,y,z,w+.011,w+.011,.085);
-  bow(b,x,y+w*.54,z,w*.21)
+ const folds=[[2.481,.327,.172],[2.419,.297,.145],[2.22,.142,.08],[2.11,.324,.121],
+  [1.877,.507,.049],[1.538,.606,.034],[1.256,.487,.01],[1.07,.134,0]];
+ b.loft(0x89152a,folds.map(([y,r,pucker])=>Array.from({length:56},(_,i)=>{
+  const a=i*tau/56,rad=r*(1+pucker*cos(a*11));
+  return [1.083+rad*cos(a)+(y-1.5)*.074,y+.11*pucker*sin(7*a),.152+rad*sin(a)]
+ })),velour);
+ b.round(0x4b0d1d,1.152,2.423,.152,.326,.054,.326,velour);
+ for(let i=0;i<2;i++)b.tor(brass,1.139,2.186+.052*i,.152,.19,.032,metal,[pi/2,0,0]);
+ bow(b,1.139,2.228,.321,.159);
+ for(let [x,y,z,w,col] of [[.78,1.788,-.43,.535,0x11684b],[1.298,1.934,-.39,.426,0xc24a23],[.68,2.234,-.35,.349,0xe99e35]]){
+  present(b,x,y,z,w,col,cream)
  }
  b.done(parkedSleigh);
  const cap=new Batch();
- cap.egg(cream,-.415,1.052,-.184,.329,.107,.32);
- cap.rod(0xe51b24,[-.415,1.09,-.184],[-.2,1.493,-.194],.301,0,12,.084);
- cap.rod(0xe51b24,[-.2,1.49,-.194],[-.074,1.291,-.45],.098,0,8,.034);
- cap.egg(cream,-.074,1.291,-.45,.118);
+ cap.round(cream,-.415,1.052,-.184,.329,.107,.32,velour);
+ for(let i=0;i<20;i++){
+  const a=i*tau/20;
+  cap.egg(cream,-.415+.281*cos(a),1.051,-.184+.271*sin(a),.063,.087,.068,velour)
+ }
+ cap.sweep(0xdc1228,[[-.415,1.076,-.184],[-.328,1.319,-.184],[-.208,1.43,-.246],[-.074,1.291,-.45]],.273,velour,18,14,.03);
+ cap.round(cream,-.074,1.291,-.45,.118,.118,.118,velour);
  parkedSleigh.userData.cap=cap.done(parkedSleigh)
 }
 makeParkedSleigh();

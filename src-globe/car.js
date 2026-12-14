@@ -4,17 +4,36 @@ const probe=new T.CubeCamera(.2,70,envRT);
 function lacquer(glass,windshield=false){
  return shader(vp,`
  varying vec3 P,N; uniform samplerCube env; uniform float glass,windshield; uniform vec3 focus;
+ float sq(float x){return x*x;}
  void main(){
  vec3 v=normalize(cameraPosition-P),n=normalize(N);vec3 r=reflect(-v,n);
  float f=pow(1.-abs(clamp(dot(v,n),-1.,1.)),4.);
- vec3 s=textureCube(env,normalize(r+vec3(.042*focus.x,0.,.19*sin(focus.x*.42))),2.).rgb;
- vec3 c=mix(vec3(.005,.006,.009),vec3(.008,.017,.021),glass);
- c+=min(s,vec3(1.31,.91,.52))*(.038+f*.16+glass*.034);
- float y=r.y+.11*r.x;
- float edge=pow(max(0.,1.-abs(y-.33)*6.),2.)+.28*pow(max(0.,1.-abs(y-.68)*3.),2.);
- c+=vec3(.11,.135,.16)*edge*(.75+.25*sin(P.x*2.));
- c+=vec3(.14,.18,.19)*f*.36+vec3(.019,.023,.032)*max(0.,r.y)*max(0.,n.y);
- c+=vec3(.9,.47,.13)*.029*pow(max(0.,cos(r.x*7.+P.x*1.44)),25.)*(.3+.7*abs(r.z));
+ // Let the reflected street travel across the paint without folding
+ // the cube directions all the way over at the far end of Mateo.
+ vec3 ray=normalize(r+vec3(.14*sin(focus.x*.97),.015*sin(focus.z),.134*cos(focus.x*.97)));
+ vec3 s=textureLod(env,ray,1.45+.69*glass).rgb;
+ vec3 c=mix(vec3(.004,.0055,.009),vec3(.005,.014,.024),glass);
+ float sky=smoothstep(-.28,.77,r.y);
+ float side=1.-abs(n.y);
+ c+=vec3(.009,.017,.028)*sky*(.32+.68*side);
+ c+=min(s,vec3(1.76,1.24,.84))*(.029+.086*f+.022*glass)*vec3(.78,.89,1.);
+ // Long highlights roll across the crown and the shoulder of the doors.
+ float y=r.y+.1*r.x;
+ float line=exp(-sq((y-.37)*9.))+.33*exp(-sq((y-.72)*5.));
+ c+=vec3(.086,.125,.175)*line*(.61+.22*sin(P.x*.98+P.z))*(1.-.6*glass);
+ c+=vec3(.124,.172,.226)*f*.37+vec3(.013,.024,.036)*max(0.,r.y)*max(0.,n.y);
+ float street=P.x*.98+P.z*1.03+r.x*3.7+r.z*3.15;
+ float lamp=pow(max(0.,cos(street)),18.)*exp(-sq((y-.19)*4.1));
+ c+=vec3(.182,.099,.042)*lamp*(.32+.68*side);
+ if(glass>.5){
+  c=c*vec3(.59,.81,.95)+vec3(.001,.002,.004);
+  c+=vec3(.008,.013,.019)*smoothstep(.88,1.38,P.y);
+  // A soft row of warm transom lights crosses the blue smoked glass.
+  float band=r.y-.48+.16*r.x+.035*sin(street);
+  float bays=smoothstep(.08,.61,cos(2.74*street));
+  c+=vec3(.052,.033,.018)*exp(-sq(band*7.))*(.32+.68*bays);
+  c+=vec3(.041,.058,.088)*exp(-sq((r.y-.91+.082*r.x)*14.));
+ }
  // The dashboard shades the lower glass. Keep the warm street reflections
  // softer here so the highlight on the hood stops at the windshield seal.
  if(windshield>.5){
@@ -33,6 +52,13 @@ const S=[
  [1.12,1.342,.985,.903,.69],[1.38,1.278,1.002,.904,.71],[1.61,1.217,1.018,.9,.734],
  [1.82,1.164,1.03,.893,.752],[2.04,1.118,1.035,.891,.752],[2.24,1.098,1.03,.89,.742]];
 const centers=[-1.365,1.385];
+// The painted flank is one continuous surface. Cutting out a wheel well
+// changes its lower boundary, not the shape of the shoulder above it.
+function flankWidth(w,flank,y){
+ const t=clamp((y-.14)/(flank-.14));
+ return w-.012+.021*step(t,.12,.76)-.014*step(t,.76,1)
+  -.012*Math.exp(-(((t-.17)/.092)**2))+.012*Math.exp(-(((t-.06)/.056)**2))
+}
 function section(x){
  let i=0;while(i<S.length-2&&S[i+1][0]<x)i++;
  const a=S[i],b=S[i+1],j=S[max(i-1,0)],k=S[min(i+2,S.length-1)],h=b[0]-a[0],t=clamp((x-a[0])/h);
@@ -40,11 +66,16 @@ function section(x){
  let dx=min(...centers.map(c=>abs(c-x))),lift=dx<.402?.349+sqrt(.402**2-dx**2):.14+.025*max(0,abs(x)-1.5);
  let flank=belt-.012;
  let bottom=lift;
- const midY=(y)=>bottom+max(0,flank-bottom)*y;
+ const panel=t=>{
+  // Keep each character line level up to the cut. Feeding the arch
+  // height into every row would warp the reflections at both jambs.
+  const y=max(mix(.14,flank,t),bottom+.002*t);
+  return [flankWidth(w,flank,y),y]
+ };
  let edge=roof-min(.047,(roof-belt)*.38);
  return [[0,roof],[u*.54,roof-.009],[u*.89,edge+.012],[u,edge],[u+.021,edge-.014],
- [mix(u,w,.7),mix(edge,belt,.66)],[w-.034,belt+.02],[w-.023,belt],[w-.006,flank-.008],[w+.003,midY(.91)],
- [w+.009,midY(.76)],[w-.012,midY(.32)],[w-.024,midY(.16)],[w-.006,midY(.062)],[w-.012,bottom],[w-.101,bottom+.002],[0,.155]]
+ [mix(u,w,.7),mix(edge,belt,.66)],[w-.034,belt+.02],[w-.023,belt],panel(.986),panel(.91),
+ panel(.76),panel(.32),panel(.16),panel(.062),panel(0),[w-.101,bottom+.002],[0,.155]]
 }
 function surface(p,rows,mat){
  let geo=new T.BufferGeometry(),xyz=[],normals=[],ids=[],n=rows[0].length;
@@ -62,7 +93,9 @@ function surface(p,rows,mat){
 let stations=S.map(x=>x[0]);
 for(let x=-2.3;x<2.24;x+=.041)stations.push(x);
 for(let p of centers)for(let s of [-1,1])for(let d of [.38,.39,.397,.401,.40199,.4021])stations.push(p+s*d);
-stations.sort((a,b)=>a-b);
+// Densify the rounded bumper where the lamp wraps around the nose.
+for(let i=1;i<38;i++)stations.push(-2.305+i*.006);
+stations=[...new Set(stations)].sort((a,b)=>a-b);
 // Rear centerline from the hatch lip down to the diffuser. Wrap each
 // contour around the corners and blend it into the rear quarter panels.
 const rearProfile=[
@@ -96,6 +129,28 @@ function bodySurface(xs,count,mat,dy=0){
  }),mat)
 }
 const shell=bodySurface(stations,17,black);
+// A tangent along a nearly vertical arch can be almost parallel to the
+// cross section. Differentiate the uncut panel at fixed height instead.
+function flankAt(x,y){
+ const s=section(x),belt=s[7][1];
+ return flankWidth(s[7][0]+.023,belt-.012,y)
+}
+for(const [row,x] of stations.entries()){
+ if(x< -1.9||x>1.82)continue;
+ const normal=shell.geometry.attributes.normal;
+ for(let i=9;i<=14;i++){
+  const y=section(x)[i][1],eps=.002;
+  const dx=flankAt(x+eps,y)-flankAt(x-eps,y);
+  const dy=flankAt(x,y+eps)-flankAt(x,y-eps);
+  for(const side of [-1,1]){
+   const n=V(-dx,-dy,2*eps*side).normalize();
+   const idx=row*33+16-side*i;
+   const weight=step(x,-1.9,-1.8)*(1-step(x,1.79,1.82));
+   n.lerp(V().fromBufferAttribute(normal,idx),1-weight).normalize();
+   normal.setXYZ(idx,n.x,n.y,n.z)
+  }
+ }
+}
 const lip=Array.from({length:5},(_,i)=>bodyPoint(2.24,i));
 const rearRows=rearProfile.map(([x,y,w])=>Array.from({length:41},(_,i)=>rearPoint(y,w*(1-i/20))));
 rearRows.unshift(rearRows[0].map(([x,y,z])=>{
@@ -111,9 +166,16 @@ for(let side of [-1,1])rearProfile.forEach((_,i)=>{
  let normal=V().fromBufferAttribute(a,j).add(V().fromBufferAttribute(b,k)).normalize();
  a.setXYZ(j,...normal.toArray());b.setXYZ(k,...normal.toArray())
 });
+const fascia=new T.MeshBasicMaterial({color:0x0b0e14,side:T.DoubleSide});
 const trim=new Batch(), beams=new Batch(),tails=new Batch();
 {
  let xs=stations.filter(x=>x>=.98&&x<2.055);bodySurface(xs,3,smoke,.0045);
+ for(let x of [xs[0],xs.at(-1)]){
+  const edge=[2,1,0,1,2].map((i,j)=>{
+   let [a,b,c]=bodyPoint(x,i);return [a,b+.005,j<2?-c:c]
+  });
+  trim.line(0x0c1016,edge,.009)
+ }
  for(let side of [-1,1])trim.line(0x151820,xs.map(x=>{let [a,b,c]=bodyPoint(x,2);return [a,b+.004,c*side]}),.009)
 }
 // Bow the base of the glass forward between the two hood creases.
@@ -148,39 +210,92 @@ for(let side of [-1,1]){
   surface(vehicle,rows,smoke);for(let j of [0,3])trim.line(0x151a20,rows.map(row=>row[j]),.012);
   for(let n of front?[0,6,28]:[0,21,28])trim.line(0x0c1016,rows[n],n===6?.01:.018);
  }
- for(let [x,dx] of [[-.859,-.048],[.207,.036],[1.514,.17]]){
-  let k=section(x);let seq=[7,8,9,10,11,12,13].map((j,i)=>point(x+dx*i/6,j,.005));
-  if(x>1)seq=seq.slice(0,4);trim.line(0x040708,seq,.006);
+ // Panel gaps follow the sill and meet the wheel opening instead of
+ // ending midway through a reflection on the rear door.
+ for(let [x,dx] of [[-.859,-.048],[.207,.036]]){
+  const seq=[7,8,9,10,11,12,13,14].map((j,i)=>point(x+dx*i/7,j,.004));
+  trim.line(0x040708,seq,.0055)
  }
- trim.line(0x32373d,[[-.91,.6,side*.903],[.24,.633,side*.902],[.92,.673,side*.908]],.006);
- trim.box(0x10141a,.046,.146,side*.87,1.87,.061,.032);
- trim.egg(0x0e0f11,.079,.766,.906*side,.107,.022,.022);trim.box(0x55555a,.079,.767,.928*side,.132,.009,.006);
+ const panel=(x,y,lift=.004)=>[x,y,side*(flankAt(x,y)+lift)];
+ const doorEdge=[[1.494,.985],[1.442,.919],[1.313,.862],[1.157,.784],[1.055,.673],[.958,.518],[.93,.32],[.918,.158]];
+ trim.sweep(0x040708,doorEdge.map(([x,y])=>panel(x,y)),.0055,0,5,18);
+ trim.sweep(0x32373d,[panel(-.91,.6),panel(.24,.633),panel(.92,.673)],.004,metal,5,12);
+ trim.box(0x10141a,.046,.146,side*.879,1.87,.061,.032);
+ trim.egg(0x0e0f11,...panel(.079,.766),.107,.022,.018);
+ trim.box(0x55555a,...panel(.079,.767,.022),.132,.009,.006,metal);
+ trim.line(0x111418,[[1.385,.997,side*.883],[1.503,1.008,side*.884]],.012);
  trim.rod(0x161a1e,[-.683,.88,side*.857],[-.612,.968,side*1.014],.04);
  mesh(vehicle,new RoundedBoxGeometry(.245,.123,.177,3,.052),black,-.638,.998,1.024*side);
  trim.box(0xb7b7b1,-.687,1.0,side*1.109,.107,.007,.005);
  for(let x of centers){
-  let pts=[];for(let i=0;i<=32;i++){let a=i*pi/32;pts.push([x+.395*cos(a),.349+.395*sin(a),side*.903])}
-  trim.line(0x14181d,pts,.022);trim.line(0x313135,pts.map(([x,y,z])=>[x,y+.012,z]),.006);
-  const wp=group(vehicle,x,.349,.824*side);wheels.push(wp);let wheel=new Batch();
-  wheel.cyl(0x101216,0,0,0,.347,.192,.347,0,42,[pi/2,0,0]);wheel.tor(0x101215,0,0,side*.064,.303,.045,0,null,48);
-  wheel.cyl(0x29282b,0,0,side*.1,.25,.016,.25,0,40,[pi/2,0,0]);wheel.tor(0x868487,0,0,side*.11,.256,.009,-1,null,48);
-  for(let i=0;i<10;i++){
-   let a=tau*i/10,h=side*.122,b=a+(i%2?-.088:.088);
-   let v=[.052*cos(a),.052*sin(a),h],u=[.244*cos(b),.244*sin(b),h];
-   wheel.rod(0x111317,v,u,.029,0,6,.024);wheel.rod(0x9a9ca1,[v[0],v[1],side*.149],[u[0],u[1],side*.143],.011,-1,5,.014)
+  const arch=[[x+.402,.159]];
+  for(let i=0;i<=44;i++){
+   const a=pi*i/44;arch.push([x+.402*cos(a),.349+.402*sin(a)])
   }
-  wheel.cyl(0x191a1c,0,0,side*.13,.061,.033,.061,0,20,[pi/2,0,0]);wheel.tor(0xc0bdb8,0,0,side*.15,.033,.005,-1);
+  arch.push([x-.402,.159]);
+  const lip=arch.map(([X,Y])=>[X,Y,side*(flankAt(X,Y)+.001)]);
+  surface(vehicle,lip.map(([a,b,c])=>[[a,b,c],[a,b,c-.207*side]]),fascia);
+  trim.sweep(0x131820,lip,.016,0,7,58);
+  trim.sweep(0x373b42,lip.slice(1,-1).map(([X,Y,Z])=>[X,Y+.007,Z+side*.013]),.004,metal,5,46);
+  const wp=group(vehicle,x,.349,.778*side);wheels.push(wp);
+  const wheel=new Batch();
+  const disk=(col,z,r,depth,finish=0,n=36)=>wheel.cyl(col,0,0,z*side,r,depth,r,finish,n,[pi/2,0,0]);
+  const bead=(col,z,r,t,finish=0)=>wheel.tor(col,0,0,z*side,r,t,finish,null,44);
+  disk(0x121419,0,.347,.166,0,48);
+  bead(0x181b20,.072,.307,.041);
+  bead(0x262930,.107,.301,.006);
+  bead(0x0e1013,.105,.273,.011);
+  disk(0x0c1015,.097,.258,.019);
+  disk(0x454952,.103,.201,.012,metal);
+  disk(0x191a20,.111,.154,.014);
+  bead(0x868a91,.113,.252,.009,metal);
+  bead(0x393b43,.111,.233,.012,enamel);
+  // Five pairs of swept spokes, machined on the outer face.
+  for(let i=0;i<5;i++){
+   const a=tau*i/5+.17;
+   const radial=(r,b,z)=>[r*cos(b),r*sin(b),side*z];
+   for(const d of [-1,1]){
+    const p=a+d*.184,q=a+d*.394+.066;
+    wheel.rod(0x252932,radial(.044,p,.114),radial(.242,q,.107),.029,0,7,.019);
+    wheel.rod(0x969ba2,radial(.056,p,.138),radial(.242,q,.122),.011,metal,5,.007)
+   }
+   wheel.egg(0x9b9a9a,...radial(.047,a,.141),.008,.008,.008,metal)
+  }
+  disk(0x171b21,.127,.063,.024,enamel,20);
+  bead(0x939393,.141,.03,.004,metal);
   wheel.done(wp)
  }
  let sym=a=>a.map(([x,y,z])=>[x,y,z*side]);
- const led=sym([[-2.3,.566,.421],[-2.27,.58,.632],[-2.18,.618,.793],[-2.052,.666,.855],[-1.896,.741,.879],[-1.986,.723,.843]]);
- trim.line(0x080b0d,led,.033);
- let strip=led.map(([x,y,z])=>[x-.012,y+.008,z+side*.032]);
- trim.line(0x68717a,strip,.011,-1);
- beams.line(0xd7eeff,strip,.012,4);
- beams.line(0xb4dfff,sym([[-2.212,.664,.77],[-2.122,.697,.806],[-1.967,.732,.864]]),.009,2);
- for(let i=1;i<4;i++)beams.bulb(led[i][0]-.04,led[i][1],led[i][2]+.04*side,.046,0xb8eaff,1.32);
- beams.line(0xff720b,sym([[-1.766,.421,.928],[-1.741,.517,.928]]),.011,1.8);
+ // Each lens is a strip of the actual fender. Interpolate between
+ // adjacent rows on the skin and offset by millimetres along its normal.
+ const onSkin=(x,k,lift)=>{
+  const i=Math.floor(k),f=k-i;
+  const sample=(u,j)=>V(...bodyPoint(u,j));
+  const at=u=>sample(u,i).lerp(sample(u,i+1),f);
+  const along=at(min(-1.8,x+.002)).sub(at(max(-2.305,x-.002)));
+  const across=sample(x,i+1).sub(sample(x,i));
+  const p=at(x).addScaledVector(across.cross(along).normalize(),lift);
+  return [p.x,p.y,p.z*side]
+ };
+ const lensX=stations.filter(x=>x<=-1.88);
+ const lampPath=(x,t,lift)=>{
+  const edge=step(x,-2.24,-1.84);
+  return onSkin(x,mix(4.18+edge,8.38-2.74*edge,t),lift)
+ };
+ surface(vehicle,lensX.map(x=>[0,.2,.43,.67,.9,1].map(t=>lampPath(x,t,.0025))),fascia);
+ const running=lensX.map(x=>lampPath(x,.79,.007));
+ const hook=lensX.filter(x=>x> -2.25).map(x=>lampPath(x,.14,.006));
+ for(const [line,r] of [[running,.009],[hook,.0055]]){
+  trim.line(0x658298,line,r,metal);
+  beams.line(0xcdeaff,line,r+.001,3.6)
+ }
+ for(const x of [-2.293,-2.242,-2.154]){
+  const p=lampPath(x,.49,.009);
+  beams.bulb(...p,.054,0xb8eaff,1.51)
+ }
+ const marker=[[-1.813,.407],[-1.793,.505]].map(([x,y])=>[x,y,side*(flankAt(x,y)-.002)]);
+ trim.rod(0x421c0e,...marker,.013);
+ beams.rod(0xff720b,...marker.map(([x,y,z])=>[x,y,z+side*.005]),.01,1.8);
  // Hood shut line and raised outer crease.
  let hood=stations.filter(x=>x>=-2.23&&x<=hoodEnd).map(x=>point(x,2,0,.003));
  trim.line(0x090d12,hood,.005);
@@ -209,7 +324,6 @@ nose.box(0x030509,0,.543,.009,1.09,.046,.022);
 function badge(b,x,y,z,w,h){b.line(0xcfd1d2,Array.from({length:25},(_,i)=>[x+w*cos(tau*i/24),y+h*sin(tau*i/24),z]),.0039,-1)}
 badge(nose,0,.597,.019,.056,.033);badge(nose,0,.597,.02,.014,.032);badge(nose,0,.61,.02,.041,.012);nose.done(front);
 // Smoked tail panel and the sculpted lower insert around the plate.
-const fascia=new T.MeshBasicMaterial({color:0x0b0e14,side:T.DoubleSide});
 function rearInsert(rows){
  return surface(vehicle,rows.map(([y,w])=>Array.from({length:41},(_,i)=>rearPoint(y,w*(1-i/20),.006))),fascia)
 }
@@ -234,7 +348,7 @@ function indicator(side){
  const lamps=group(vehicle),b=new Batch();
  b.line(0xff8108,Array.from({length:10},(_,i)=>rearPoint(.906,side*(.554+.025*i),.017)),.014,4.6);
  b.bulb(2.142,.909,.748*side,.098,0xff8208,1.7);
- b.bulb(-1.76,.49,.933*side,.051,0xff9008,1.22);
+ b.bulb(-1.8,.47,(flankAt(-1.8,.47)+.019)*side,.051,0xff9008,1.22);
  b.done(lamps);lamps.visible=false;
  return lamps
 }
