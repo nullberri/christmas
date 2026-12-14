@@ -116,12 +116,14 @@ function stroll(person,x,z,phase,dir=1,stride=1){
  }
 }
 const strollers=[
- // Position at the middle of each walk, time, direction, clothing.
- [26.8,-2.6,2,-1,walker(0x14655d,0xffb52e,0xa52334,0xf3bd96,1.02)],
- [17.5,-2.35,4.9,1,walker(0xdb672d,0x362d56,0xe9ce8e,0xb87852,.94,'earmuffs')],
- [14.6,-2.51,5.6,-1,walker(0x1a5554,0xffad2a,0xa8192d,0xffc892,1.04,'gift')],
- [11.9,-2.35,6.4,-1,walker(0x9d1236,0xb8e1df,0x137478,0xebae81,.93,'beret')],
- [8.3,-2.47,7.6,-1,walker(0x36507c,0xf24134,0xf4b537,0x9c5832,1.02,'flap')]
+ // Start and end x, sidewalk z, start and stop times, clothing.
+ [28.282,25.318,-2.6,.1,3.9,walker(0x14655d,0xffb52e,0xa52334,0xf3bd96,1.02)],
+ // Start on opposite sides of the tree at x=16.51, already walking apart.
+ [17.35,19.15,-2.27,0,6.8,walker(0xdb672d,0x362d56,0xe9ce8e,0xb87852,.94,'earmuffs')],
+ // Keep the gift carrier walking behind the red coat through the camera turn.
+ [15.25,12.65,-2.53,0,9.5,walker(0x1a5554,0xffad2a,0xa8192d,0xffc892,1.04,'gift')],
+ [12.85,10.65,-2.16,0,9.5,walker(0x9d1236,0xb8e1df,0x137478,0xebae81,.93,'beret')],
+ [9.782,6.818,-2.47,5.7,9.5,walker(0x36507c,0xf24134,0xf4b537,0x9c5832,1.02,'flap')]
 ];
 const skater=walker(0xd22032,0xffe9bc,0xb71a2f,0xffbd8f);
 const partner=walker(0x126876,0xffac21,0x17334e,0xbd7752,1.04);
@@ -168,9 +170,13 @@ function slip(t){
 function animateVillage(t){
  villagers.visible=t>0&&t<29;
  if(!villagers.visible)return;
- for(let [x,z,when,dir,p] of strollers){
-  const dt=max(-1.9,min(1.9,t-when));
-  stroll(p,x+dir*.78*dt,z,dt*5.6+when,dir,1-step(abs(dt),1.62,1.9))
+ for(const [from,to,z,start,stop,p] of strollers){
+  const time=max(start,min(t,stop)),mid=(start+stop)/2;
+  const x=mix(from,to,(time-start)/(stop-start));
+  // Split speed changes between cadence and stride length to keep boots planted.
+  const pace=Math.sqrt(abs(to-from)/(stop-start)/.78);
+  const stride=pace*(start?step(t,start,start+.28):1)*(1-step(t,stop-.28,stop));
+  stroll(p,x,z,(time-mid)*5.6*pace+mid,Math.sign(to-from),stride)
  }
  slip(t)
 }
