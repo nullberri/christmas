@@ -74,5 +74,36 @@ Promise.all([load(seal,'seal.jpg'),load(roomAtlas.image,'windows.jpg')]).then(()
  requestAnimationFrame(update)
 });
 if('serviceWorker' in navigator && isSecureContext && location.protocol!=='file:'){
- navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline card unavailable',err))
+ const workers=navigator.serviceWorker;
+ const build=document.querySelector('meta[name="card-build"]').content;
+ let registration,checking=false,reloading=false;
+ function compareBuild(){
+  workers.controller?.postMessage({checkCardBuild:build})
+ }
+ workers.addEventListener('controllerchange',compareBuild);
+ workers.addEventListener('message',event=>{
+  if(event.source!==workers.controller||!event.data?.cardBuild||event.data.cardBuild===build)return;
+  // Once the seal has been opened, keep the whole story, gift stops and
+  // interactive finale together. The next launch uses the installed copy.
+  if(reloading||document.hidden||mode!=='ready')return;
+  reloading=true;
+  location.reload()
+ });
+ async function checkForUpdate(){
+  if(document.hidden||checking||reloading)return;
+  // Another window may have updated the worker while this one was asleep.
+  compareBuild();
+  checking=true;
+  try{
+   registration??=await workers.register('./sw.js',{updateViaCache:'none'});
+   if(registration.active&&!registration.installing)await registration.update()
+  }catch(error){
+   // Keep the last complete installation available until we reconnect.
+   if(navigator.onLine)console.warn('Card update unavailable',error)
+  }finally{checking=false}
+ }
+ document.addEventListener('visibilitychange',checkForUpdate);
+ window.addEventListener('online',checkForUpdate);
+ window.addEventListener('pageshow',event=>{if(event.persisted)checkForUpdate()});
+ checkForUpdate()
 }

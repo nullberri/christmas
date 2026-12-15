@@ -54,7 +54,7 @@ const streetMat=shader(vp,`
   col*=.21+.79*smoothstep(.53,1.2,length(sled*vec2(.89,.45)));
  }
  gl_FragColor=vec4(col,1.);}`,{routeMask:{value:null},routeUV:{value:new T.Matrix3()},mirrorMap:{value:refRT.texture},resolution:{value:new T.Vector2()},forward:{value:new T.Vector2(-1,0)}});
-const road=mesh(scene,new T.PlaneGeometry(152,118),streetMat,11,0,-14);road.rotation.x=-pi/2;
+const road=mesh(scene,new T.PlaneGeometry(172,118),streetMat,1,0,-14);road.rotation.x=-pi/2;
 const globe=group(scene,0,4.25,-2.45),R=9.7;
 const glass=mesh(globe,new T.SphereGeometry(R,80,55,0,tau,0,2.043),shader(vp,`
  varying vec3 P,N;uniform float end;

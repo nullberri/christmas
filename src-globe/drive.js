@@ -2,6 +2,7 @@
 // right, so the centre stripe stays half a lane to the left on every bend.
 const laneWidth=3.2,divider=-laneWidth/2;
 const streets=group(scene),shopFrame=new T.Matrix3();
+const approachMarket=market.clone();
 const districtToShop=new T.Matrix3().set(
  cos(streetYaw),-sin(streetYaw),0,sin(streetYaw),cos(streetYaw),0,0,0,1
 ).multiply(new T.Matrix3().makeTranslation(-streetOffset.x,-streetOffset.z));
@@ -16,6 +17,12 @@ function placeOnStreet(obj,d,side,y=0){
  return p
 }
 function buildStreets(){
+ // Intersect each edge of Mateo with the same diagonal market curb seen
+ // from Molino. In district coordinates Z = offset.z - sin(yaw)*x + cos(yaw)*z.
+ function marketX(z,depth=3){
+  return (streetOffset.z+cos(streetYaw)*z-marketZ-depth)/sin(streetYaw)
+ }
+ const stopX=marketX(4.8)+1.4;
  // Pack bare paving, amber centre lines and white paint into RGB. A
  // single mipmapped lookup keeps all markings under the same reflections,
  // headlamps and tyre shadows, even through the change of coordinates.
@@ -42,15 +49,16 @@ function buildStreets(){
    g.fillRect(1.02,-half+.21,.21,half-.36);
    g.restore()
   }
-  stripe(59,1.6,-60,1.6,asphalt,6.6);
+  stripe(59,1.6,marketX(1.6,0),1.6,asphalt,6.6);
   bendStripe(fork,molino,divider,asphalt,6.6);
   const end=pathAt(molino,divider);
   stripe(end.x,end.z,end.x-7*cos(end.angle),end.z+7*sin(end.angle),asphalt,6.6);
   stripe(56,1.6,-18,1.6,amber,.14,[2.35,1.64]);
-  stripe(-31,1.6,-59,1.6,amber,.14,[2.35,1.64]);
-  stripe(56,4.55,-59,4.55,white,.084);
+  stripe(-31,1.6,stopX+1.6,1.6,amber,.14,[2.35,1.64]);
+  stripe(56,4.55,marketX(4.55)+.4,4.55,white,.084);
   stripe(56,-1.36,-19.8,-1.36,white,.084);
-  stripe(-32,-1.36,-59,-1.36,white,.084);
+  stripe(-32,-1.36,marketX(-1.36)+.4,-1.36,white,.084);
+  crossing(stopX,1.6,0,laneWidth);
   for(const off of [1.36,-4.56])bendStripe(off>0?fork:forkExit-4,molino,off,white,.084);
   bendStripe(forkExit-3,bend-6,divider,amber,.14);
   // Leave a gap before the Molino stop bar to avoid a clipped dash.
@@ -63,16 +71,16 @@ function buildStreets(){
   // district coordinates. Keep the centre lines out of the junctions.
   const m=districtToShop.elements;
   g.transform(m[0],m[1],m[3],m[4],m[6],m[7]);
-  stripe(-15,38,-15,-49.5,asphalt,7.36);
+  stripe(-15,38,-15,marketZ,asphalt,7.36);
   stripe(-15,-17,-9.45,-17,asphalt,8.7);
-  stripe(-36,-49.5,6,-49.5,asphalt,6.2);
+  stripe(-44,marketZ,6,marketZ,asphalt,6.2);
   for(const [a,b] of [[36,junctionZ+6.6],[1.48,-2.55],[-4.55,-44.1]]){
    stripe(-15,a,-15,b,amber,.15,[2.16,1.45])
   }
   for(const [x,a,b] of [[-18.32,36,junctionZ+5],[-18.32,1.6,-46],[-11.68,36,-12],[-11.68,-22,-46]]){
    stripe(x,a,x,b,white,.091)
   }
-  for(const side of [-1,1])stripe(-15+side*4,-49.5,-15+side*21,-49.5,amber,.14,[2.2,1.5]);
+  for(const [a,b] of [[-44,-35],[-19,-26],[-11,6]])stripe(a,marketZ,b,marketZ,amber,.14,[2.2,1.5]);
   crossing(-15,junctionZ+5.4,-pi/2,3.6);
   crossing(-15,-3.55,pi/2,3.6);
   crossing(-15,-45,-pi/2,3.6)
@@ -95,7 +103,7 @@ function buildStreets(){
    shape.lineTo(inner[0].x,-1.65)
   }else{
    // Return around the tip of the island onto the straight Mateo frontage.
-   shape.moveTo(-60,-1.6);
+   shape.moveTo(marketX(-1.6),-1.6);
    shape.lineTo(-31.66,-1.6);
    shape.quadraticCurveTo(-30.02,-1.6,inner[0].x,inner[0].z)
   }
@@ -114,10 +122,8 @@ function buildStreets(){
   shape.lineTo(...shop(-21.1,join));
   for(const p of outer.reverse())shape.lineTo(p.x,p.z);
   if(side>0)shape.lineTo(-17.52,-5.1);
-  else shape.lineTo(-60,-6.8);
-  shape.closePath();
-  const slab=new T.ExtrudeGeometry(shape,{depth:.21,bevelEnabled:false});
-  paving.put(slab,snowWhite,0,.16,0,1,1,1,[pi/2,0,0]);
+  else shape.lineTo(marketX(-6.8),-6.8);
+  sidewalk(shape);
   // Low windrows taper along the curb, leaving the crossings clear.
   const rng=variation(84+side);
   for(let d=start+1;d<molino-1;d+=1.6+3*rng()){
@@ -125,8 +131,18 @@ function buildStreets(){
    paving.put(ball6,snowWhite,p.x,.14,p.z,.53+rng()*.87,.06+.09*rng(),.2+.16*rng(),[0,p.angle,0])
   }
  }
+ function sidewalk(shape){
+  shape.closePath();
+  const slab=new T.ExtrudeGeometry(shape,{depth:.21,bevelEnabled:false});
+  paving.put(slab,snowWhite,0,.16,0,1,1,1,[pi/2,0,0])
+ }
  bank(-1);bank(1);
- paving.box(snowWhite,-33,.05,6.2,54,.22,2.8);
+ const south=new T.Shape();
+ south.moveTo(-6,4.8);
+ south.lineTo(marketX(4.8),4.8);
+ south.lineTo(marketX(7.6),7.6);
+ south.lineTo(-6,7.6);
+ sidewalk(south);
  paving.done(streets);
  // Share the cottage meshes and trim between blocks.
  const facades=[0x892d2d,0x1a5148,0x2c415b,0x92462b].map((tone,i)=>{
@@ -143,19 +159,14 @@ function buildStreets(){
  let trim=new Batch();
  // Carry the shops and lights beyond the turn, leaving a sight line
  // around the snowy traffic island where the streets fork.
- for(let i=0;i<4;i++){
+ for(const z of [-5.4,6.4])for(let i=0;i<4;i++){
   const h=facades[i].clone();
-  h.position.set(-36-i*5.9,0,-5.4);
+  const x=(z>0?-29:-36)-i*5.9;
+  h.position.set(x,0,z);h.rotation.y=z>0?pi:0;
   streets.add(h);
-  lampPost(trim,-34-i*5.9,-3.7)
+  lampPost(trim,x+(z>0?3:2),z>0?5.31:-3.7)
  }
- for(let i=0;i<5;i++){
-  const h=facades[i%4].clone();
-  h.position.set(-29-i*5.9,0,6.4);h.rotation.y=pi;
-  streets.add(h);
-  lampPost(trim,-26-i*5.9,5.31)
- }
- for(const x of [-35,-41,-47,-53])for(let j=0;j<26;j++){
+ for(const x of [-35,-41,-47])for(let j=0;j<26;j++){
   const u=j/25;
   trim.bulb(x,7.2-sin(pi*u),-5.5+12*u,.071,0xffb95c,1.58)
  }
@@ -174,6 +185,7 @@ function buildStreets(){
  // The junction uses the garage frame. Keep the far curb unbroken and
  // leave the west curb open where the incoming street meets it.
  const block=group(streets);
+ block.add(approachMarket);
  block.rotation.y=-streetYaw;
  block.position.copy(streetOffset).negate().applyAxisAngle(V(0,1,0),-streetYaw);
  const curb=new Batch();
@@ -396,6 +408,7 @@ function santaWalk(t){
 function animateDrive(elapsed,d,inDistrict){
  streets.visible=elapsed>=9&&d<garageExit;
  if(!streets.visible)return;
+ approachMarket.visible=!inDistrict;
  streets.rotation.y=inDistrict?streetYaw:0;
  if(inDistrict)streets.position.copy(streetOffset);else streets.position.set(0,0,0);
  for(const {d:at,side,when,dir,person} of walkers){

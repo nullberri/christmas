@@ -19,7 +19,7 @@ if(process.argv.includes('movie')){
 const result=es.buildSync({stdin:{contents:input,resolveDir:__dirname},bundle:true,minify:true,write:false,target:'safari16',legalComments:'none'});
 let doc=read('layout.html').replace('/* JS */',()=> '/* '+fs.readFileSync('THREE-LICENSE.txt','utf8')+' */\n'+result.outputFiles[0].text.replaceAll('</script','<\\/script'));
 for(let name of ['seal.jpg','windows.jpg','music.mp3','lock.mp3'])doc=doc.replace(name,'data:'+(name.endsWith('jpg')?'image/jpeg':'audio/mpeg')+';base64,'+fs.readFileSync(path.join(__dirname,'src-globe',name)).toString('base64'));
-fs.mkdirSync('docs',{recursive:true}); fs.writeFileSync(process.argv.includes('movie')?'render.html':'docs/index.html',doc);
+fs.mkdirSync('docs',{recursive:true});
 if(!process.argv.includes('movie')){
  const icons=['favicon.ico','apple-touch-icon.png','gift-192.png','gift-512.png'];
  for(const icon of icons)fs.copyFileSync(path.join('src-globe','icons',icon),path.join('docs',icon));
@@ -28,12 +28,16 @@ if(!process.argv.includes('movie')){
  const demo={...JSON.parse(manifest),name:'Christmas Demo',short_name:'Christmas Demo',id:'./?Demo=true',start_url:'./?Demo=true'};
  fs.writeFileSync('docs/demo.webmanifest',JSON.stringify(demo,null,2)+'\n');
  const files=[...icons,'manifest.webmanifest','demo.webmanifest'];
- const hash=require('node:crypto').createHash('sha256').update(doc);
+ const template=read('sw.js');
+ const hash=require('node:crypto').createHash('sha256').update(doc).update(template);
  for(const file of files)hash.update(fs.readFileSync(path.join('docs',file)));
- const worker=read('sw.js').replace('__BUILD__',hash.digest('hex').slice(0,16))
+ const build=hash.digest('hex').slice(0,16);
+ doc=doc.replace('__BUILD__',build);
+ const worker=template.replace('__BUILD__',build)
   .replace('__FILES__',JSON.stringify(['./',...files]));
  fs.writeFileSync('docs/sw.js',worker);
 }
+fs.writeFileSync(process.argv.includes('movie')?'render.html':'docs/index.html',doc);
 console.log('bytes:',doc.length)
 
 

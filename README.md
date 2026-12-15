@@ -6,7 +6,9 @@
 
 Run `npm ci` and `npm run build` from the repository root. The build bundles the Three.js scene, envelope artwork and soundtrack from `src-globe/` into one self-contained file at `docs/index.html`.
 
-Open that file directly or run `npm run preview` with Python 3 installed and visit http://127.0.0.1:8000/. After edits, rebuild and commit the updated HTML alongside the source. GitHub Pages publishes the `docs/` folder on `master`.
+Open that file directly or run `npm run preview` with Python 3 installed and visit http://127.0.0.1:8000/. After edits, rebuild and commit both `docs/index.html` and `docs/sw.js` alongside the source. GitHub Pages publishes the `docs/` folder on `master`.
+
+On HTTPS or localhost the installed card checks for updates at launch, on return to the foreground and when connectivity returns. A complete new build reloads the unopened envelope automatically. After the envelope opens, the current session stays on its original build through playback, gift stops, replays and the sleigh ride. The next launch loads the updated card. Offline launches use the last complete installation.
 
 Use `?Demo=true` to bypass the countdown and show the seek bar. The bar follows the main card or Santa’s flight. Music continues during the gift stops. The pause button stops both sound and animation.
 

@@ -112,6 +112,7 @@ function garageCamera(t,d,x,z){
 
 // Molino continues past the garage along x = -15.
 const crossRoad=group(scene),westRow=group(crossRoad),molinoLights=group(crossRoad);
+const marketZ=-49.5,market=group(crossRoad);
 crossRoad.visible=false;
 function winterMaple(b,x,z){
  const rng=variation(x+z);
@@ -133,18 +134,20 @@ function winterMaple(b,x,z){
 // perspective. Built in relief so they also work in the road reflection.
 function marketSquare(){
  const b=new Batch();
- b.box(snowWhite,-15,.05,-54,47,.22,3);
+ b.box(snowWhite,-18,.05,-54,53,.22,3);
  // Offset the clock toward the outside of the bend, visible as the
  // camera swings toward the garage.
  b.ox=5.1;
- for(let j=-3;j<=3;j++){
-  const x=-15+j*6.2,h=[6,8,5,7,6,7,5][j+3];
+ for(let j=-5;j<=3;j++){
+  const x=-15+j*6.2,h=[6,7,6,8,5,7,6,7,5][j+5];
   b.box(j%2?0x7f3426:0x254343,x,h/2,-56,6.17,h,5,brick);
   b.box(snowWhite,x,h,-56,6.31,.31,5.45);
   for(let k=-1;k<=1;k++){
    const X=x+k*1.84;
    for(let y=1.6;y<h-.5;y+=2.33){
-    b.box(0xffb254,X,y,-53.47,1.24,1.65,.12,(k+j+y)%3>1?2.2:.61);
+    // Keep the western arcade legible through the fog down Mateo.
+    const lit=mod(k+j+y,3)>1;
+    b.box(0xffb254,X,y,-53.47,1.24,1.65,.12,lit?(j<=-3?5:2.2):.61);
     b.box(ink,X,y,-53.38,.072,1.69,.14);
     b.box(ink,X,y+.27,-53.38,1.37,.094,.14);
     b.box(snowWhite,X,y-.86,-53.34,1.45,.13,.38)
@@ -172,7 +175,7 @@ function marketSquare(){
   for(let i=-1;i<=1;i++)b.egg(i===1?0xff2410:0x232328,x,4.95+.44*i,-45.78,.17,.17,.103,i===1?4:0);
   b.bulb(x,5.39,-45.61,.217,0xff301e,2)
  }
- b.done(crossRoad)
+ b.done(market)
 }
 function sideStreet(){
  const row=group(westRow,-21,0,-16);
