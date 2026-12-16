@@ -23,3 +23,7 @@ The [original gift page](https://nullberri.github.io/christmas/old/) is served f
 ## Window displays
 
 The eight miniature interiors share one baked texture, `src-globe/windows.jpg`. The normal build embeds it directly. To regenerate it, run `blender -b --factory-startup -P art/windows.py` from the repository root, then rebuild. The script uses Blender 5.3 with Cycles and selects OptiX when available.
+
+## Santa’s wool
+
+The card also embeds `src-globe/knit.jpg`, a tile of twisted yarn rendered in Cycles. Run `blender -b --factory-startup -P art/knit.py` from the repository root to regenerate it, then rebuild.

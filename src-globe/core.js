@@ -18,6 +18,10 @@ vec3 haze(vec3 col,vec3 p){float d=distance(cameraPosition,p);return mix(col,vec
 // Negative lit values select finishes, positive values are emissive.
 // Keep the surface texture attached to the miniature when the camera moves.
 const metal=-1,enamel=-2,timber=-3,powderSnow=-4,velour=-5,masonry=-6,siding=-7,brick=-8,cityWindows=-9;
+const knit=-10,mittenKnit=-11,fleece=-12;
+const woolMap=new T.Texture(new Image());
+woolMap.wrapS=woolMap.wrapT=T.RepeatWrapping;
+woolMap.anisotropy=4;
 function grainMap(){
  const bytes=new Uint8Array(256*256*4);
  let state=10847;
@@ -42,7 +46,7 @@ const solid=shader(`
  }`,
  `varying vec3 P,N,K,L; varying float E;
  uniform float warm,time,district;
- uniform sampler2D grain;
+ uniform sampler2D grain,woolMap;
  `+fogGL+`
  // Cool skylight above and warm reflected lights below the horizon.
  vec3 studio(vec3 r){
@@ -100,6 +104,25 @@ const solid=shader(`
    float nap=texture2D(grain,uv*1.45).r;
    color*=base*(.81+.28*nap);
    color+=rim*(K+.055)*(.39+.45*moon);
+  }else if(E< -11.5){
+   vec2 uv=vec2(L.x+.62*L.z,L.y-.53*L.z);
+   vec2 tuft=texture2D(grain,uv*.61).rg;
+   float fuzz=texture2D(grain,uv*2.3).b;
+   color*=.64+.34*tuft.x+.24*tuft.y+.2*fuzz;
+   color+=K*rim*(.18+.53*fuzz);
+  }else if(E< -9.5){
+   // The small foreground mittens face up and back toward the driver.
+   vec2 uv=E< -10.5 ? vec2(L.x,.86*L.y-.51*L.z)*14. : L.xy*3.65;
+   float stitch=texture2D(woolMap,uv).r;
+   if(E> -10.5){
+    // Blend around the coat and sleeves without stretching the weave at the sides.
+    vec3 normal=abs(cross(dFdx(L),dFdy(L)));
+    float side=smoothstep(.28,.72,normal.x/max(1.e-12,normal.x+normal.z));
+    stitch=mix(stitch,texture2D(woolMap,L.zy*3.65).r,side);
+   }
+   float fibre=texture2D(grain,(uv+.47*L.z)*.34).g;
+   color*=base*(.14+1.16*stitch+.16*fibre);
+   color+=(K+vec3(.046,.025,.037))*(rim*.69+.103*stitch*moon);
   }else if(E< -8.5){
    // The distant city uses one surface per wall. Filter subpixel rooms
    // into a soft band and vary the occupied floors on each elevation.
@@ -132,7 +155,7 @@ const solid=shader(`
    }
   }
   gl_FragColor=vec4(haze(color,P),1.);
- }`,{grain:{value:grain}}, {side:T.DoubleSide});
+ }`,{grain:{value:grain},woolMap:{value:woolMap}}, {side:T.DoubleSide});
 // Premultiplied layers let a warm pool and a soft dark footprint share
 // a mesh. Ground effects can follow the character between snow and concrete.
 const spillMat=shader(`

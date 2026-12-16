@@ -555,7 +555,7 @@ function makeParkedSleigh(){
   const a=i*tau/20;
   cap.egg(cream,-.415+.281*cos(a),1.051,-.184+.271*sin(a),.063,.087,.068,velour)
  }
- cap.sweep(0xdc1228,[[-.415,1.076,-.184],[-.328,1.319,-.184],[-.208,1.43,-.246],[-.074,1.291,-.45]],.273,velour,18,14,.03);
+ cap.sweep(0xdc1228,[[-.415,1.076,-.184],[-.328,1.319,-.184],[-.208,1.43,-.246],[-.074,1.291,-.45]],.273,knit,18,14,.03);
  cap.round(cream,-.074,1.291,-.45,.118,.118,.118,velour);
  parkedSleigh.userData.cap=cap.done(parkedSleigh)
 }

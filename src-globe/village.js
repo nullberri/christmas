@@ -85,14 +85,14 @@ function walker(coat,scarf,cap,skin,size=1,style='beanie',parent=villagers){
   }
   shin.done(knee);
   let a=new Batch();
-  a.egg(coat,0,0,0,.103,.103,.103,velour);
-  a.rod(coat,[0,0,0],[.045,-.435,0],.105,velour,12,.081);
+  a.egg(coat,0,0,0,.103,.103,.103,santa?knit:velour);
+  a.rod(coat,[0,0,0],[.045,-.435,0],.105,santa?knit:velour,12,.081);
   a.cyl(scarf,.045,-.424,0,.09,.066);
   a.egg(cap,.065,-.512,0,.088,.115,.083,velour);
   a.egg(cap,.13,-.492,-side*.046,.048,.066,.041,velour);
   if(santa){
-   a.cyl(cream,.036,-.395,0,.115,.119,.115,velour);
-   for(let i=0;i<10;i++)a.egg(cream,.036+.092*cos(tau*i/10),-.393,.092*sin(tau*i/10),.034,.068,.034,velour)
+   a.cyl(cream,.036,-.395,0,.115,.119,.115,fleece);
+   for(let i=0;i<10;i++)a.egg(cream,.036+.092*cos(tau*i/10),-.393,.092*sin(tau*i/10),.034,.068,.034,fleece)
   }
   a.done(arm);
   limbs.push({leg,knee,arm,side})

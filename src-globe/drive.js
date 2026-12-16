@@ -268,8 +268,8 @@ function santaCoat(b,torso){
  const wool=0xfff2d7,coat=0xcc1329,leather=0x351c18;
  const ring=(y,r)=>Array.from({length:28},(_,i)=>[r*cos(tau*i/28),y,r*sin(tau*i/28)]);
  const profile=(col,points,finish)=>b.loft(col,points.map(p=>ring(...p)),finish);
- profile(coat,[[.68,.066],[.61,.223],[.507,.304],[.36,.355],[.205,.367],[.054,.397],[-.053,.401]],velour);
- profile(wool,[[.034,.389],[.021,.412],[-.054,.418],[-.094,.41],[-.105,.332]],velour);
+ profile(coat,[[.68,.066],[.61,.223],[.507,.304],[.36,.355],[.205,.367],[.054,.397],[-.053,.401]],knit);
+ profile(wool,[[.034,.389],[.021,.412],[-.054,.418],[-.094,.41],[-.105,.332]],fleece);
  b.sweep(wool,[[.388,.012,0],[.367,.127,0],[.344,.316,0],[.306,.486,0]],.044,velour,9);
  profile(leather,[[.284,.357],[.274,.379],[.162,.393],[.151,.368]],timber);
  b.box(gilt,.394,.218,0,.036,.146,.194,metal);
@@ -278,7 +278,7 @@ function santaCoat(b,torso){
  for(let y of [.335,.445])b.round(gilt,.397-(y-.33)*.39,y,0,.024,.032,.032,metal);
  for(let i=0;i<24;i++){
   const a=tau*i/24;
-  b.egg(wool,.384*cos(a),-.035,.384*sin(a),.052,.072,.052,velour)
+  b.egg(wool,.384*cos(a),-.035,.384*sin(a),.052,.072,.052,fleece)
  }
  // Gathered satchel with a cord around the neck and two small parcels.
  b.round(0x8e4421,-.414,.309,-.16,.313,.376,.287,velour);
@@ -320,11 +320,11 @@ function santaCoat(b,torso){
  h.round(0xff9672,.29,-.012,0,.066,.058,.071);
  h.egg(0xffc799,.35,.002,.012,.008,.009,.016);
  // Curved cap, rolled brim and tufts around the pompom.
- h.sweep(coat,[[0,.168,0],[-.052,.332,-.006],[-.199,.445,-.046],[-.339,.428,-.093],[-.43,.29,-.131]],.283,velour,20,18,.032);
- h.round(wool,0,.199,0,.308,.091,.294,velour);
+ h.sweep(coat,[[0,.168,0],[-.052,.332,-.006],[-.199,.445,-.046],[-.339,.428,-.093],[-.43,.29,-.131]],.283,knit,20,18,.032);
+ h.round(wool,0,.199,0,.308,.091,.294,fleece);
  for(let i=0;i<20;i++){
   const a=tau*i/20;
-  h.egg(wool,.263*cos(a),.197,.255*sin(a),.051,.078,.055,velour)
+  h.egg(wool,.263*cos(a),.197,.255*sin(a),.051,.078,.055,fleece)
  }
  h.round(wool,-.43,.28,-.131,.111,.112,.111,velour);
  for(let i=0;i<9;i++)h.egg(wool,-.43+.074*cos(i*2.4),.28+.068*sin(i*2.4),-.2,.043,.046,.04,velour);

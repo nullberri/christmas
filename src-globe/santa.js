@@ -130,12 +130,12 @@ flight.visible=false;
  for(const s of [-1,1]){
   hands.sweep(0xbb102b,[[s*.197,-.51,-.058],[s*.19,-.451,-.368],[s*.138,-.337,-.474]],.087,velour,16,12,.059);
   const mitten=[.61,0,s*.169];
-  hands.round(0xa51227,s*.126,-.282,-.514,.055,.082,.056,velour,mitten);
-  hands.round(0xc61a2b,s*.083,-.26,-.525,.031,.05,.036,velour,[.64,0,-s*.42]);
+  hands.round(0xb6112a,s*.126,-.282,-.514,.055,.082,.056,mittenKnit,mitten);
+  hands.round(0xcf1a2b,s*.083,-.26,-.525,.031,.05,.036,mittenKnit,[.64,0,-s*.42]);
   hands.tor(gilt,s*.129,-.212,-.528,.025,.005,metal,[0,s*.5,0],24);
   for(let i=0;i<14;i++){
    const a=i*tau/14;
-   hands.round(fur,s*(.145+.059*cos(a)),-.334+.038*sin(a),-.464+.046*sin(a),.022,.024,.025,velour)
+   hands.round(fur,s*(.145+.059*cos(a)),-.334+.038*sin(a),-.464+.046*sin(a),.022,.024,.025,fleece)
   }
   // Project each stitch onto the turned ellipsoid so it stays on top
   // of the wool even at the edge of the cockpit.
@@ -144,15 +144,22 @@ flight.visible=false;
   const stitch=(x,y)=>{
    const dir=V(-s*.22+x,.51+y,.86-.49*y).applyQuaternion(turn.clone().invert());
    const scale=V(.055,.082,.056);
-   return dir.divide(scale).normalize().multiply(scale).multiplyScalar(1.037)
+   return dir.divide(scale).normalize().multiply(scale).multiplyScalar(1.042)
     .applyQuaternion(turn).add(center).toArray()
   };
   for(let i=0;i<6;i++){
    const a=i*pi/3+.28;
    const p=(r,angle=a)=>stitch(r*sin(angle),r*cos(angle));
-   hands.sweep(0xffdfa2,[p(0),p(.24),p(.46)],.00146,velour,5,6);
-   for(let d of [-1,1])hands.rod(0xffdfa2,p(.21),p(.336,a+.39*d),.00121,velour)
+   const ivory=0xffe7b7;
+   hands.sweep(ivory,[p(.056),p(.24),p(.46)],.00185,velour,6,6);
+   hands.egg(ivory,...p(.46),.0026);
+   for(const d of [-1,1]){
+    hands.rod(ivory,p(.25),p(.362,a+.35*d),.00151,velour);
+    hands.rod(ivory,p(.164),p(.087,a+d*pi/6),.00135,velour)
+   }
+   hands.egg(ivory,...p(.37,a+pi/6),.0021)
   }
+  hands.egg(gilt,...stitch(0,0),.0045,.0045,.0045,metal)
  }
  hands.done(cockpit).position.set(0,-.027,-.037)
 }
