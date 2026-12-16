@@ -1,7 +1,7 @@
 // The HTML includes the music, envelope and scene. Both launch URLs use it.
 const scope = self.registration.scope;
 const prefix = 'christmas-card-' + scope + '-';
-const build = '6a0866d535f436b1';
+const build = '6a63c9e2fe797086';
 const version = prefix + build;
 const files = ["./","favicon.ico","apple-touch-icon.png","gift-192.png","gift-512.png","manifest.webmanifest","demo.webmanifest"];
 const assets = new Set(files.map(file => new URL(file, scope).href));

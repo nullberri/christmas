@@ -17,6 +17,7 @@ function placeOnStreet(obj,d,side,y=0){
  return p
 }
 function buildStreets(){
+ const laneX=-1.85,roadWidth=6.3;
  // Intersect each edge of Mateo with the same diagonal market curb seen
  // from Molino. In district coordinates Z = offset.z - sin(yaw)*x + cos(yaw)*z.
  function marketX(z,depth=3){
@@ -74,6 +75,7 @@ function buildStreets(){
   stripe(-15,38,-15,marketZ,asphalt,7.36);
   stripe(-15,-17,-9.45,-17,asphalt,8.7);
   stripe(-44,marketZ,6,marketZ,asphalt,6.2);
+  stripe(laneX,-4,laneX,32,asphalt,roadWidth);
   for(const [a,b] of [[36,junctionZ+6.6],[1.48,-2.55],[-4.55,-44.1]]){
    stripe(-15,a,-15,b,amber,.15,[2.16,1.45])
   }
@@ -202,6 +204,21 @@ function buildStreets(){
  }
  for(const [z,h] of [[-1.5,4.1],[5.4,5.3],[17.6,3.6],[26,4.2]])conifer(curb,-9.5,z,h,h>4);
  winterMaple(curb,-10.4,11.7);
+ // A narrow residential lane behind the east side of Molino. Offset
+ // the doors from the nearer gables for the overhead view into the turn.
+ const lane=group(block,laneX+roadWidth/2+1.95,0,0);
+ lane.rotation.y=-pi/2;
+ const walk=new Batch();
+ walk.box(snowWhite,14,.05,.8,36,.22,2.3);
+ walk.box(snowWhite,14,.05,roadWidth+2.38,36,.22,.86);
+ for(const [i,style] of [3,1,0,2,3,0].entries()){
+  const home=facades[style].clone(),x=-1+6*i;
+  home.position.set(x,0,0);
+  lane.add(home);
+  lampPost(walk,x-1.6,1.56);
+  if(i%2===0)conifer(walk,x+3,1,4.1+i*.26,true)
+ }
+ walk.done(lane);
  // Return frontage seen along the opposite sightline as Santa descends.
  for(let i=-2;i<=2;i++){
   const h=facades[(i+2)%4].clone();
