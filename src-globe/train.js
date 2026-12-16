@@ -98,8 +98,9 @@ const christmasTrain=(()=>{
  for(const x of [-1.54,-.44,.94,2.23,3.31])loco.cyl(brass,x,2.39,0,1.07,.112,undefined,metal,24,along);
  loco.cyl(iron,3.44,2.39,0,.99,.21,undefined,metal,24,along);
  loco.cyl(brass,3.61,2.48,0,.53,.19,undefined,metal,20,along);
- loco.cyl(0xffecac,3.72,2.48,0,.401,.08,undefined,5,20,along);
- loco.bulb(3.85,2.48,0,.235,0xffcb61,3);
+ loco.cyl(0xffecac,3.72,2.48,0,.386,.08,undefined,3.4,28,along);
+ loco.bulb(3.85,2.48,0,.198,0xffcb61,2.4);
+ loco.tor(iron,3.74,2.48,0,.418,.034,metal,[0,pi/2,0],28);
  const garland=new Batch(),front=group(engine,3.61,2.46,0);
  front.rotation.y=pi/2;
  wreath(garland,0,0,0,.773);garland.done(front);
@@ -109,21 +110,38 @@ const christmasTrain=(()=>{
  loco.line(scarlet,[plowTip(-4),plowTip(0),plowTip(4)],.132,enamel,10);
  for(const j of [-4,0,4])loco.egg(brass,...plowTip(j),.145,.145,.145,metal);
  // Flared stack and brass steam dome.
- loco.cyl(iron,2.58,3.84,0,.36,1.16,.42,metal);
- loco.cyl(iron,2.58,4.54,0,.67,.66,.34,metal);
- loco.cyl(brass,2.58,4.88,0,.69,.15,undefined,metal);
- loco.cyl(ink,2.58,4.97,0,.54,.04);
+ loco.cyl(iron,2.58,3.84,0,.36,1.16,.42,metal,28);
+ loco.cyl(iron,2.58,4.54,0,.67,.66,.34,metal,28);
+ loco.cyl(brass,2.58,4.88,0,.69,.15,undefined,metal,28);
+ loco.cyl(0x110f15,2.58,4.96,0,.56,.04,undefined,0,28);
+ loco.tor(brass,2.58,4.96,0,.616,.045,metal,across,32);
+ for(const [y,r] of [[3.43,.45],[3.51,.421],[4.26,.372]]){
+  loco.tor(brass,2.58,y,0,r,.04,metal,across,24)
+ }
+ for(let j=0;j<12;j++){
+  const a=j*pi/6;
+  loco.egg(brass,3.524,2.39+.94*cos(a),.94*sin(a),.056,.056,.056,metal)
+ }
  loco.cyl(brass,.29,3.65,0,.44,.67,undefined,metal);
- loco.egg(brass,.29,3.96,0,.44,.3,.44,metal);
+ loco.round(brass,.29,3.96,0,.44,.3,.44,metal);
+ loco.tor(green,.29,3.84,0,.44,.064,enamel,across,24);
  loco.box(scarlet,-2.58,2.76,0,2.24,2.6,2.82,enamel);
  loco.box(green,-2.58,4.16,0,2.64,.24,3.24,enamel);
- loco.box(snowWhite,-2.58,4.31,0,2.6,.14,3.21);
+ loco.put(new RoundedBoxGeometry(2.64,.21,3.24,2,.103),snowWhite,-2.58,4.31,0);
+ loco.box(brass,-1.25,4.104,0,.068,.082,3.19,metal);
+ loco.box(green,-1.445,3.96,0,.14,.092,2.83,enamel);
+ loco.box(scarlet,-2.58,4.41,0,1.02,.18,1.58,enamel);
+ loco.box(snowWhite,-2.58,4.533,0,1.08,.084,1.62);
  for(const side of [-1,1]){
   loco.box(brass,-2.58,3.15,side*1.42,1.62,1.31,.09,metal);
   for(const dx of [-.36,.36])loco.box(0xffaf42,-2.58+dx,3.15,side*1.48,.6,1.07,.05,2.9);
   for(let j=0;j<11;j++)loco.bulb(-3.74+.23*j,4.09,side*1.65,.075,0xffda83,2.2);
-  loco.box(0xffbf57,-1.44,3.49,side*.89,.07,.8,.64,2.5);
-  loco.rod(brass,[-1.48,2,side*1.17],[3.2,2,side*1.17],.065,metal)
+  loco.box(brass,-1.44,3.49,side*.89,.081,.94,.837,metal);
+  loco.box(0xffbf57,-1.39,3.49,side*.89,.054,.779,.674,2.1);
+  loco.box(green,-1.354,3.49,side*.89,.045,.782,.056);
+  loco.box(green,-1.35,3.6,side*.89,.045,.054,.686);
+  loco.rod(brass,[-1.48,2,side*1.17],[3.2,2,side*1.17],.065,metal);
+  for(let j=0;j<10;j++)loco.egg(brass,3.51-j*.54,1.52,side*1.284,.049,.049,.049,metal)
  }
  loco.done(engine);
  const wheels=new Batch(),wheelRadius=.646;
@@ -142,11 +160,29 @@ const christmasTrain=(()=>{
  const coach=group(line),car=new Batch();
  chassis(car,8.3);
  car.box(scarlet,0,2.67,0,8.12,2.35,2.79,enamel);
- car.box(green,0,3.98,0,8.56,.37,3.13,enamel);
- car.box(snowWhite,0,4.19,0,8.49,.16,3.1);
- car.box(green,0,4.31,0,7.35,.26,1.54,enamel);
- car.box(snowWhite,0,4.48,0,7.43,.13,1.59);
+ car.box(green,0,3.98,0,8.42,.37,3.13,enamel);
+ car.put(new RoundedBoxGeometry(8.39,.2,3.13,2,.095),snowWhite,0,4.17,0);
+ // Lantern roof. Warm panes between the ribs, with brass sills, snowy
+ // shoulders and a pair of ventilators under the flight path.
+ car.box(green,0,4.33,0,7.29,.31,1.43,enamel);
+ car.box(brass,0,4.484,0,7.33,.047,1.467,metal);
+ for(let i=-2;i<=2;i++){
+  const x=i*1.055;
+  car.box(green,x,4.51,0,1.062,.046,1.381,enamel);
+  for(const side of [-1,1]){
+   car.box(i%2?0xffcc8e:0xffb77a,x,4.539,side*.304,.905,.028,.51,1.24);
+   car.box(green,x,4.566,side*.305,.05,.046,.54,enamel)
+  }
+  car.box(snowWhite,x+.504,4.565,0,.081,.073,1.42)
+ }
+ car.box(green,0,4.551,0,5.26,.084,.087,enamel);
  for(const side of [-1,1]){
+  car.box(snowWhite,side*3.133,4.535,0,1.016,.105,1.45);
+  car.cyl(green,side*3.12,4.55,0,.226,.13,.27,enamel,12);
+  car.cyl(brass,side*3.12,4.623,0,.219,.063,.256,metal,12);
+  car.egg(snowWhite,side*3.12,4.65,0,.203,.044,.208);
+  car.box(brass,0,4.36,side*.72,7.23,.069,.062,metal);
+  car.box(snowWhite,0,4.562,side*.677,5.27,.098,.121);
   for(const dx of [-.62,.62])car.cyl(iron,side*2.61+dx,.57,0,.57,2.36,undefined,metal,10,across);
   car.box(brass,0,2.23,side*1.41,8.12,.11,.08,metal);
   for(const x of [-2.62,0,2.62]){
@@ -160,7 +196,7 @@ const christmasTrain=(()=>{
    car.bulb(i*1.11,2.87,side*1.49,.121,0xffb544,1.52)
   }
   // Carry the lights up to the snowy eaves for the overhead pass.
-  car.box(brass,0,4.24,side*1.54,8.5,.08,.085,metal);
+  car.box(brass,0,4.216,side*1.54,8.41,.08,.085,metal);
   for(let i=-14;i<=14;i++)car.bulb(.29*i,4.29,side*1.58,.066,i%3?0xffdf89:0xff3526,2.4)
  }
  car.done(coach);
@@ -208,7 +244,7 @@ const christmasTrain=(()=>{
  return t=>{
   const speed=4.65,s=-1+(t-4.15)*speed;
   place(engine,s);
-  cars.forEach((car,i)=>place(car,s-8.28-i*8.85));
+  cars.forEach((car,i)=>place(car,s-8.46-i*8.85));
   const spin=-s/wheelRadius;
   for(const wheel of drivers)wheel.rotation.z=spin;
   linkage.position.set(.32*cos(spin),wheelRadius+.32*sin(spin),0);
