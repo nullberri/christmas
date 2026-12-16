@@ -111,6 +111,7 @@ function lampPost(b,x,z){
  b.spill(x,.165,z,3.1,2.8,.12);
  b.spill(x,.012,z,3.4,3.1,.15);
  b.spill(x,.164,z,.46,.4,-.76);
+ (b.heads??=[]).push(V(x+b.ox,3.2+b.oy,z+b.oz));
  b.cyl(dark,x,1.58,z,.049,2.88,.066);b.cyl(dark,x,.409,z,.099,.65,.154);
  for(let y of [.21,.49,.68,2.77,2.93,3.49])b.cyl(gilt,x,y,z,y>2.8?.237:.107,.04,undefined,-1);
  b.cyl(0xffb23f,x,3.205,z,.21,.52,.154,3.75,6);

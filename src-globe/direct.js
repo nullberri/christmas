@@ -306,6 +306,7 @@ const dissolve=shader(quadVert,`
  {garage:{value:garageView.texture},opacity:{value:1}},
  {transparent:true,depthTest:false,depthWrite:false});
 function renderWorld(target,backgroundOnly=false){
+ scene.updateMatrixWorld();castShadows();
  const weight=uni.height.value;
  mirror.copy(eye);mirror.position.y*=-1;mirror.lookAt(look.x,-look.y,look.z);
  farDust.visible=false;
