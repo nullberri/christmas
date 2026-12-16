@@ -343,6 +343,29 @@ function makeSet(){
  houses.done(outside)
 }
 makeSet();
+// The near verge of the opening street: a windrow along the curb and low
+// lantern bollards whose pools break up the open snow in the low shots.
+(function nearVerge(){
+ const b=new Batch(),rng=variation(4471);
+ // A slightly greyer white so the mounds sit in the shaded street snow.
+ for(let x=-16;x<40;x+=.8+1.3*rng()){
+  const w=.3+.4*rng();
+  if(x>-3&&x<11)continue;
+  b.egg(0x9fb3cc,x,.0,4.1+.4*rng(),w,.13+.17*rng(),w*(.6+.4*rng()),powderSnow)
+ }
+ // Keep clear of the low camera at the start and of the broadside at 7.5s.
+ for(const x of [-14,-6.5,9,16.6,24.5,32.5]){
+  const z=5.35;
+  b.cyl(0x112323,x,.2,z,.045,.4,.07,metal,8);
+  b.cyl(gilt,x,.03,z,.1,.06,undefined,metal,8);
+  b.cyl(0xffb23f,x,.44,z,.06,.1,undefined,2.6,8);
+  b.cyl(snowWhite,x,.515,z,.085,.05,undefined,powderSnow,8);
+  b.bulb(x,.44,z,.07,0xffb54a,1.6);
+  b.spill(x,.012,z,1.6,1.4,.42);
+  b.spill(x,.013,z,.32,.28,-.5)
+ }
+ b.done(outside)
+})();
 const back=group(inside,0,0,-6.73);back.rotation.y=pi;
 {
  // Continue the cottage siding around the rear, with a lit upstairs
