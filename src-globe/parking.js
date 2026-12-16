@@ -62,11 +62,13 @@ function garageProgress(t){
 }
 const entryScale=(tripLength-bayOffset-garageTurn)/garageProgress(27.8);
 // Time, distance and speed at each bend. Ease off for the sharp turns and
-// the wave, then pick up the original garage speed on Molino.
+// the wave, stop at the Molino line while the blue X3 crosses, then turn
+// left and pick up the original garage speed.
+const yieldAt=molino-6.6,yieldStop=30.4,yieldGo=32.4;
 const pace=[
  [17.3,0,0],[18.9,5.6,7],[21.3,fork,5],[23.8,forkExit,5.1],
- [25.4,bend,4.9],[27,50,5.8],[29,bendExit,6.5],
- [30.15,molino,5],[32.05,molinoExit,5.8],[22+extraDrive,garageTurn,6.55*entryScale]
+ [25.4,bend,4.9],[27,50,5.8],[yieldStop,yieldAt,0],[yieldGo,yieldAt,0],
+ [20.05+extraDrive,molinoExit,5.8],[22+extraDrive,garageTurn,6.55*entryScale]
 ];
 function tripDistance(elapsed){
  if(elapsed<=pace[0][0])return 0;
@@ -452,11 +454,12 @@ function parkedWagon(){
    b.cyl(0x9fa9ac,s*1.054,.355,z,.085,.032,.085,metal,10,[0,0,pi/2])
   }
  }
+ // The blue X3 now takes the end bay. Keep the two cars on the upper deck.
  const wagon=b.done(district);
- wagon.position.set(-5.1,0,-25);
  for(let z of [-24,-14]){
   const upper=wagon.clone();upper.position.set(-6.6,6.2,z);upper.rotation.y=-pi/2;district.add(upper)
  }
+ district.remove(wagon)
 }
 parkedWagon();
 

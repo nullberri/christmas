@@ -1,6 +1,6 @@
 # Christmas card fidelity handoff
 
-Continue from the tip of `codex/christmas-polish`. Pages publishes from master, so verify which revision you are viewing. Preserve the 51-second main sequence, two gift holds, 22-second Santa ride, camera paths, personalized text, sound and touch controls. The goal is visual polish.
+Continue from the tip of `codex/christmas-polish`. Pages publishes from master, so verify which revision you are viewing. Preserve the 55-second main sequence, two gift holds, 22-second Santa ride, camera paths, personalized text, sound and touch controls. The goal is visual polish.
 
 ## Run and inspect
 

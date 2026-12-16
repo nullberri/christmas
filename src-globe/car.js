@@ -85,8 +85,20 @@ function surface(p,rows,mat){
   xyz.push(...v);let k=i*n+j;if(i*j)ids.push(k-n-1,k-n,k,k-n-1,k,k-1);
   let along=V(...(rows[i+1]||row)[j]).sub(V(...(rows[i-1]||row)[j]));
   let across=V(...(row[j+1]||v)).sub(V(...(row[j-1]||v)));
-  normals.push(...along.cross(across).normalize().toArray())
+  normals.push(along.cross(across))
  }));
+ // Where a row pinches to a point the tangents vanish and the normal would
+ // be zero. The shader turns that into NaN, which the floor reflection
+ // smears into a dark speck, so borrow the neighbouring normals there.
+ normals=normals.map((v,k)=>{
+  if(v.lengthSq()>1e-12)return v.clone().normalize();
+  let i=Math.floor(k/n),j=k%n,sum=V(0,0,0);
+  for(let [di,dj] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1],[-1,1],[1,-1]]){
+   let q=normals[(i+di)*n+j+dj];
+   if(j+dj>=0&&j+dj<n&&q&&q.lengthSq()>1e-12)sum.add(q.clone().normalize())
+  }
+  return sum.lengthSq()>1e-12?sum.normalize():V(0,1,0)
+ }).flatMap(v=>v.toArray());
  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
  geo.setIndex(ids);return mesh(p,geo,mat)
 }

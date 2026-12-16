@@ -1,5 +1,5 @@
 const streetMat=shader(vp,`
- varying vec3 P;uniform sampler2D mirrorMap,routeMask;uniform mat3 routeUV;uniform vec2 resolution,forward;uniform vec3 focus;uniform float end,light,district;
+ varying vec3 P;uniform sampler2D mirrorMap,routeMask;uniform mat3 routeUV;uniform vec2 resolution,forward;uniform vec3 focus;uniform vec4 suvPose;uniform float end,light,district,suvShade,suvLight;
  `+snowGL+`
  float hash(vec2 p){vec3 h=fract(vec3(p.xyx)*.1031);h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);}
  float noise(vec2 p){vec2 i=floor(p);vec2 t=smoothstep(0.,1.,fract(p));return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+1.),t.x),t.y);}
@@ -55,18 +55,24 @@ const streetMat=shader(vp,`
   col=mix(col,vec3(.1,.096,.088)*grain,.35*dust*(1.-joint));
   col+=vec3(.012)*fleck;
   col*=.36+.64*smoothstep(0.,1.4,min(p.y+28.6,6.-p.x));
-  col*=.29+.71*smoothstep(.57,1.21,length((p-vec2(-5.1,-25.))*vec2(.81,.4)));
  }
  // The focus follows the airborne sleigh during the descent. Its shadow
  // spreads and fades with altitude. The car always has zero clearance.
  float foot=length(car*vec2(.36,.78))/(1.+.37*focus.y);
  float contact=mix(.14+.86*smoothstep(.39,1.16,foot),1.,smoothstep(0.,2.58,focus.y));
  col*=contact;
+ // The blue X3 that crosses Molino and parks to the left of the sleigh.
+ vec2 sd=p-suvPose.xy,suv=vec2(dot(suvPose.zw,sd),dot(vec2(-suvPose.w,suvPose.z),sd));
+ col*=mix(1.,garage?.29+.71*smoothstep(.57,1.21,length(suv*vec2(.4,.81))):.16+.84*smoothstep(.39,1.16,length(suv*vec2(.35,.75))),suvShade);
  float dx=car.x-2.15;
  float h=abs(abs(car.y)-.66);
  float beam=exp(-2.*h*h/max(.025,.14+dx*.3))*smoothstep(-.21,.57,dx)*exp(-abs(dx)*.59);
  col+=vec3(.49,.79,1.)*beam*light*(garage?.22:(.51+n)*(.78-.51*seam));
  col+=vec3(.55,.021,.005)*(garage?exp(-.8*car.y*car.y-abs(dx+3.)*1.6)*.05:exp(-4.*h*h-abs(dx+4.55)*2.)*.55)*light;
+ float sx=suv.x-2.1,sh=abs(abs(suv.y)-.6);
+ float suvBeam=exp(-2.*sh*sh/max(.025,.14+sx*.3))*smoothstep(-.21,.57,sx)*exp(-abs(sx)*.59);
+ col+=vec3(.49,.79,1.)*suvBeam*suvLight*(garage?.22:(.51+n)*(.78-.51*seam));
+ col+=vec3(.55,.021,.005)*(garage?exp(-.8*suv.y*suv.y-abs(suv.x+3.1)*1.6)*.05:exp(-4.*sh*sh-abs(suv.x+2.6)*2.)*.55)*suvLight;
  float snow;
  if(district==2.)snow=smoothstep(3.26,3.59,abs(p.y-.88)+.24*n);
  else{
@@ -88,7 +94,8 @@ const streetMat=shader(vp,`
   vec2 sled=p-vec2(-1.7,district==1.?-25.:.88);
   col*=.21+.79*smoothstep(.53,1.2,length(sled*vec2(.89,.45)));
  }
- gl_FragColor=vec4(col,1.);}`,{routeMask:{value:null},routeUV:{value:new T.Matrix3()},mirrorMap:{value:refRT.texture},resolution:{value:new T.Vector2()},forward:{value:new T.Vector2(-1,0)}});
+ gl_FragColor=vec4(col,1.);}`,{routeMask:{value:null},routeUV:{value:new T.Matrix3()},mirrorMap:{value:refRT.texture},resolution:{value:new T.Vector2()},forward:{value:new T.Vector2(-1,0)},
+ suvPose:{value:new T.Vector4(0,0,1,0)},suvShade:{value:0},suvLight:{value:0}});
 const road=mesh(scene,new T.PlaneGeometry(172,118),streetMat,1,0,-14);road.rotation.x=-pi/2;
 const globe=group(scene,0,4.25,-2.45),R=9.7;
 const glass=mesh(globe,new T.SphereGeometry(R,80,55,0,tau,0,2.043),shader(vp,`
@@ -138,11 +145,6 @@ function flurry(count,kind){
  x.x+=.42*sin(1.04*time+p.x*83.)+.39*sin(u*6.+p.z*77.);
  if(kind>0.)x=vec3((p.x-.5)*98.,(p.y-.39)*87.,-16.-p.z*30.);
  vec4 pos=viewMatrix*vec4(x,1.);
- // A few large, defocused flakes drift just in front of the lens.
- float fall=fract(p.y-time*(.035+.03*fract(p.z*31.)));
- if(kind>1.5){
-  pos=vec4((p.x-.5)*(1.1+.7*p.z)+.25*sin(time*.6+p.z*40.),(.7+.5*p.z)*(1.-2.*fall),-1.3-p.z*2.6,1.);
- }
  float d=length(x-vec3(0.,4.25,-2.45));
  phase=fract(p.z*64.);
  float a=district==2.?end*(1.-smoothstep(8.4,9.3,d)):1.;
@@ -154,21 +156,16 @@ function flurry(count,kind){
   if(x.z< -28.6)size=2.6;
  }
  if(kind>0.)opacity=end*.084*(.3+.7*phase);
- if(kind>1.5){
-  bool covered=district==1.&&focus.x> -9.5&&focus.z< -8.&&focus.z> -28.6;
-  opacity=(covered||district==2.)?0.:.2*(.35+.65*phase)*smoothstep(0.,.15,fall)*(1.-smoothstep(.85,1.,fall));
- }
- gl_PointSize=kind>1.5?clamp(height*(.018+.02*phase)/-pos.z,6.,120.):kind>0.?max(2.,height*phase*.086):clamp(size*height*(.006+.028*phase)/max(.1,-pos.z),1.,18.);
+ gl_PointSize=kind>0.?max(2.,height*phase*.086):clamp(size*height*(.006+.028*phase)/max(.1,-pos.z),1.,18.);
  gl_Position=projectionMatrix*pos;
  }`,`varying float opacity,phase;uniform float kind;
  void main(){float d=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.1,1.,d));
  vec3 col=vec3(.99,.96,.85);
- if(kind>1.5){a=exp(-d*d*2.6)*(1.-smoothstep(.8,1.,d))*(.75+.25*smoothstep(.55,.9,d));col=vec3(.86,.92,1.);}
- else if(kind>0.){a=.71*(1.-smoothstep(.42,1.,d));col=mix(vec3(.38,.07,.01),vec3(.98,.56,.08),phase);}
+ if(kind>0.){a=.71*(1.-smoothstep(.42,1.,d));col=mix(vec3(.38,.07,.01),vec3(.98,.56,.08),phase);}
  gl_FragColor=vec4(col*opacity*a,1.);}`,{kind:{value:kind}},{blending:T.AdditiveBlending,transparent:true,depthWrite:false});
  let pts=new T.Points(geo,mat);pts.frustumCulled=false;scene.add(pts);return pts
 }
-const flakes=flurry(2920,0),farDust=flurry(214,1),nearFlakes=flurry(34,2);
+const flakes=flurry(2920,0),farDust=flurry(214,1);
 const origin=V(0,4.25,-2.45),look=V();
 let yaw=0,desiredYaw=0,drag=null;
 const touches=new Map();
@@ -300,6 +297,7 @@ function photo(t,elapsed){
  vehicle.rotation.y=pose.angle;
  approach.visible=!inDistrict;cornerHouse.visible=t<9;
  crossRoad.visible=district.visible=inDistrict&&!finale;
+ animateX3(elapsed,district.visible||finale);
  inside.visible=travel<31||finale;
  animateDrive(elapsed,travel,inDistrict);
  parkedSleigh.visible=district.visible||finale;
@@ -317,7 +315,7 @@ function photo(t,elapsed){
  const blink=lightsOn&&mod(elapsed,.65)<.34;
  rightSignal.visible=locked||blink&&((travel>fork-7&&travel<forkExit)||(travel>garageTurn-6&&travel<garageExit));
  leftSignal.visible=locked||blink&&((travel>molino-6&&travel<molinoExit)||(t>=24.24&&t<26.68));
- braking.visible=t>=brakeStart&&lightsOn;
+ braking.visible=lightsOn&&(t>=brakeStart||elapsed>yieldStop-1.6&&elapsed<yieldGo+.15);
  globe.visible=false;outside.visible=!inDistrict;
  if(t<.3){desiredYaw=0;yaw=0}
  yaw+=(desiredYaw-yaw)*.12;
@@ -332,18 +330,20 @@ function photo(t,elapsed){
  eye.lookAt(look);eye.updateMatrixWorld();
  dome.position.copy(eye.position)
 }
-// Move the camera and the two parked models together. This preserves their
+// Move the camera and the parked models together. This preserves their
 // screen coordinates, including any drag, as the garage becomes the globe.
 function enterGlobe(){
- for(const p of [eye.position,look,dome.position,vehicle.position,parkedSleigh.position,uni.focus.value])p.z+=globeShift;
+ for(const p of [eye.position,look,dome.position,vehicle.position,parkedSleigh.position,x3.position,uni.focus.value])p.z+=globeShift;
+ streetMat.uniforms.suvPose.value.y+=globeShift;
  eye.updateMatrixWorld();
  district.visible=crossRoad.visible=false;
  inside.visible=globe.visible=true;
  uni.district.value=2;uni.end.value=1
 }
-// Layer 1 lets us draw the pair once after blending the scenery. Keep
-// both models in each floor reflection, even during the dissolve.
+// Layer 1 lets us draw the parked models once after blending the scenery. Keep
+// them in each floor reflection, even during the dissolve.
 const pairLayer=1,garageView=makeRT();
+let x3Shown=false;
 const dissolve=shader(quadVert,`
  varying vec2 v;uniform sampler2D garage;uniform float opacity;
  void main(){gl_FragColor=vec4(texture2D(garage,v).rgb,opacity);}`,
@@ -353,15 +353,16 @@ function renderWorld(target,backgroundOnly=false){
  const weight=uni.height.value;
  mirror.copy(eye);mirror.position.y*=-1;mirror.lookAt(look.x,-look.y,look.z);
  farDust.visible=false;
- road.visible=globe.visible=flakes.visible=nearFlakes.visible=false;uni.height.value=weight*.5;
+ road.visible=globe.visible=flakes.visible=false;uni.height.value=weight*.5;
  renderer.setRenderTarget(refRT);renderer.render(scene,mirror);
- road.visible=flakes.visible=nearFlakes.visible=true;farDust.visible=globe.visible=uni.end.value>.01;uni.height.value=weight;
+ road.visible=flakes.visible=true;farDust.visible=globe.visible=uni.end.value>.01;uni.height.value=weight;
  if(backgroundOnly){
-  vehicle.visible=parkedSleigh.visible=false;
+  x3Shown=x3.visible;
+  vehicle.visible=parkedSleigh.visible=x3.visible=false;
   if(globe.visible)glass.visible=flakes.visible=false
  }
  renderer.setRenderTarget(target);renderer.render(scene,eye);
- if(backgroundOnly)vehicle.visible=parkedSleigh.visible=glass.visible=flakes.visible=true
+ if(backgroundOnly){vehicle.visible=parkedSleigh.visible=glass.visible=flakes.visible=true;x3.visible=x3Shown}
 }
 // The paint reflects a cube captured around the car. Capture it again when
 // the car reaches Molino and its garage, and again on the way back.
@@ -404,7 +405,7 @@ function finishRender(blend=0){
  quad.material=film;renderer.setRenderTarget(null);renderer.render(screen,orth)
 }
 function prepare(){
- for(const object of [vehicle,parkedSleigh,glass,flakes])object.traverse(child=>child.layers.enable(pairLayer));
+ for(const object of [vehicle,parkedSleigh,x3,glass,flakes])object.traverse(child=>child.layers.enable(pairLayer));
  resizeGL();new ResizeObserver(()=>{
   resizeGL();
   if(mode==='paused')show(lastT)

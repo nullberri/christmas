@@ -77,7 +77,7 @@ function santaIntro(t){
  renderer.clearDepth();eye.layers.set(sleighLayer);
  renderer.render(scene,eye);eye.layers.set(0);renderer.autoClear=true;
  finishRender();
- fade(1-dim,()=>{message(39);snow(clock,126)});
+ fade(1-dim,()=>message(39));
  burst(mid,H*.51,(t-1.63)/1.28,150,290)
 }
 
@@ -575,8 +575,10 @@ const settleSleigh=(()=>{
 // Stop the runners in the street with the team spanning the open bay.
 function molinoLanding(t,land){
  // Use the same exterior as the Prius approach, before the car gets here.
- const approachTime=33.5;
+ const approachTime=21.5+extraDrive;
  photo(storyTime(approachTime),approachTime);
+ // The X3 has not arrived yet when Santa parks.
+ animateX3(0,false);
  // Track from across the street, behind the usual foreground cottages.
  vehicle.visible=westRow.visible=false;
  // The reverse angle removes the west anchor points with their houses.
@@ -622,8 +624,7 @@ function santaFlight(t){
  dome.visible=false;
  renderWorld(buffer);finishRender();
  dome.visible=true;
- rearPines.visible=westRow.visible=molinoLights.visible=true;
- snow(clock,80)
+ rearPines.visible=westRow.visible=molinoLights.visible=true
 }
 
 const garageWalk=group(scene),indicators=group(garageWalk);
@@ -646,6 +647,7 @@ remote.visible=false;
 function garageLock(t){
  photo(parkingStop,parkingStop+extraDrive);
  vehicle.visible=false;uni.focus.value.set(-100,0,-25);
+ animateX3(0,false);
  parkedSleigh.userData.cap.visible=false;
  garageWalk.visible=true;
  if(santa.root.parent!==garageWalk)garageWalk.add(santa.root);
@@ -707,7 +709,7 @@ function streetWave(t){
   renderer.render(screen,orth);renderer.autoClear=true;
   fade(blend,()=>message(39))
  }
- finishRender();snow(clock,110)
+ finishRender()
 }
 function showSanta(t){
  streetMat.uniforms.resolution.value.set(buffer.width,buffer.height);

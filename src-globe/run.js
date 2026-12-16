@@ -8,10 +8,16 @@ function show(elapsed){
   updateSleighTarget(t);
   // Ease the title shading above the rooftops to let the distant sleigh show through.
   const sky=step(t,4.51,5.8)*(1-step(t,sleighExit,9.9))
-   +.82*step(elapsed,17.8,18.7)*(1-step(elapsed,29,30.1));
-  rect(0,0,W,H*.411,lin(0,H*.411,`rgba(0,16,16,${.933-.61*sky})`,`rgba(0,23,22,${.91-.19*sky})`,'#001617bd','#00151600'));
+   +.82*step(elapsed,17.8,18.7)*(1-step(elapsed,17+extraDrive,18.1+extraDrive));
+  // The shading only sits behind captions, so the scene keeps its light between them.
+  if(textShading)fade(captionShade(t)*(1-step(cameraZoom,1.08,1.55)),()=>rect(0,0,W,H*.411,lin(0,H*.411,`rgba(0,16,16,${.933-.61*sky})`,`rgba(0,23,22,${.91-.19*sky})`,'#001617bd','#00151600')));
   if(t>0){
    fade(1-step(cameraZoom,1.08,1.55),()=>message(t));
+   // A small pop at the lantern as the spark steps out of it.
+   if(t>=magicStart&&t<magicStart+.9){
+    let pos=V(shopLampX,3.205,shopLampZ+.26).project(eye);
+    burst((pos.x+1)*W/2,(1-pos.y)*H/2,(t-magicStart)/.9,60,70)
+   }
    if(t>=12&&t<14.2){
     let pos=V(0,3.38,-3.42).project(eye);
     burst((pos.x+1)*W/2,(1-pos.y)*H/2,(t-12)/2.2,191,244)
@@ -19,8 +25,7 @@ function show(elapsed){
    burst(mid,H*.56,(t-globePullback+.28)/1.9,214,350);
    if(t<1.6)fade(1-step(t,.6,1.58),()=>intro(t));
    for(let i of [1.25,12])fade(.36*exp(-abs(t-i)*8),()=>rect(0,0,W,H,'#ffdfab'));
-   fade(1-step(t,22.6,23.55)+step(t,globeFade,globePullback),()=>snow(clock,126));
-   if(t<30)fade(1-step(t,28,30),()=>rect(0,H*.777,W,.225*H,lin(H*.777,H,'#01101500','#02171b8c','#001919eb')));
+   if(textShading&&t<30)fade(1-step(t,28,30),()=>rect(0,H*.777,W,.225*H,lin(H*.777,H,'#01101500','#02171b8c','#001919eb')));
    fade(step(t,30.9,31.7)*(1-step(t,33.45,34.31)),()=>label('SWIPE TO TURN  ·  PINCH TO ZOOM',H*.874,mid,11,'#ffdfa3',1.94));
    if(t>36&&cameraZoom<1.1)fade(step(t,36.3,37.1)*(1-step(abs(desiredYaw),.1,1)),()=>label('SWIPE TO TURN  ·  PINCH TO ZOOM',H*.875,mid,10,'#ffdfa3',1.8));
   }

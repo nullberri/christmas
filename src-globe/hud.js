@@ -17,11 +17,18 @@ function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
 function oval(x,y,w,h,col,st,l=1){g.beginPath();g.ellipse(x,y,w,h,0,0,tau);if(col){g.fillStyle=col;g.fill()}if(st){g.strokeStyle=st;g.lineWidth=l;g.stroke()}}
 function path(d,fill,st,w=1){let p=new Path2D(d);if(fill){g.fillStyle=fill;g.fill(p)}if(st){g.strokeStyle=st;g.lineWidth=w;g.stroke(p)}return p}
 function txt(s,y,size,style='',color='#fff5e4',x=mid,width=391){
- g.font=style+' '+size+'px Georgia, "Times New Roman", serif';g.textBaseline='middle';g.textAlign='center';g.fillStyle=color==='gold'?lin(y-size*.48,y+size*.54,'#ffe3a8','#fff6d6','#e4ae5f','#ffedc0'):color;g.fillText(s,x,y,width)
+ g.font=style+' '+size+'px Georgia, "Times New Roman", serif';g.textBaseline='middle';g.textAlign='center';g.fillStyle=color==='gold'?lin(y-size*.48,y+size*.54,'#ffe3a8','#fff6d6','#e4ae5f','#ffedc0'):color;
+ halo(size,()=>g.strokeText(s,x,y,width));g.fillText(s,x,y,width)
+}
+// A soft dark edge that blurs out into the scene, so text reads over bright
+// frames without shading the picture. The blur is in device pixels.
+function halo(size,draw){
+ g.save();g.lineJoin='round';g.lineWidth=size*.1;g.strokeStyle='rgba(0,12,12,.42)';
+ g.shadowColor='rgba(0,10,10,.78)';g.shadowBlur=size*.42*dpr;draw();g.restore()
 }
 function label(s,y,x=mid,size=11,col='#f7d3a1',gap=2.6){
  g.fillStyle=col;g.font='500 '+size+'px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';let w=g.measureText(s).width+gap*(s.length-1),p=x-w/2;
- for(let ch of s){let ww=g.measureText(ch).width;g.fillText(ch,p+ww/2,y);p+=ww+gap}
+ for(let ch of s){let ww=g.measureText(ch).width;halo(size*1.6,()=>g.strokeText(ch,p+ww/2,y));g.fillText(ch,p+ww/2,y);p+=ww+gap}
 }
 function make(w,h,m,fn){let prev=g,can=document.createElement('canvas');can.width=w*m;can.height=h*m;g=can.getContext('2d');g.scale(m,m);fn();g=prev;return can}
 const lights=['#fff3ba','#ffaf49','#9deeff','#ff3822','#fffcf7'].map(col=>make(128,128,1,()=>{
@@ -77,7 +84,7 @@ function intro(t){
  const h=W*seal.height/seal.width,w=H>h?H*seal.width/seal.height:W,hh=max(H,h);
  let x=mid+(0.52-.5)*w,y=H*.5+hh*.148;
  g.drawImage(seal,(W-w)/2,(H-hh)/2,w,hh);
- rect(0,H*.737,W,H*.263,lin(H*.737,H,'#05131300','#011313db','#011516'));
+ if(textShading)rect(0,H*.737,W,H*.263,lin(H*.737,H,'#05131300','#011313db','#011516'));
  snow(clock,113);
  let u=t<0?0:step(t,0,1.15);
  fade(1-u,()=>{
@@ -103,10 +110,19 @@ function intro(t){
 const signOff=demo?'Love you, Monique.':'Love you stinker.';
 const sleighExit=8.94;
 // Hold the original title and camera timeline during the extended drive.
-const extraDrive=12,filmEnd=39+extraDrive;
+const extraDrive=16,filmEnd=39+extraDrive;
 function storyTime(elapsed){return elapsed-min(extraDrive,max(0,elapsed-18))}
 // Front bumper crosses the garage threshold at x = -9.5.
 const parkingCue=22.85;
+// The shading behind the captions, in story time. Off while trying the scene without it.
+const textShading=false;
+// It fades exactly with the text. Back-to-back captions share one stretch, so it
+// does not flicker between them, and it starts under the opening seal.
+function captionShade(t){
+ let k=0;
+ for(const [a,b] of [[-1,sleighExit],[11.9,18],[18.08,21.84],[parkingCue,99999]])k=max(k,step(t,a,a+.65)*(1-step(t,b-.55,b)));
+ return k
+}
 function message(t){
  title(t,1.62,4.78,()=>{txt('This Christmas…',H*.209,46,'italic','gold');rule(H*.278)});
  title(t,4.83,sleighExit,()=>{txt('Who needs',H*.161,46);txt('a sleigh?',H*.236,74,'italic','gold')});
@@ -131,6 +147,7 @@ const descriptions=[
  [12,'Lagree Pilates. Your classes are on me.'],
  [18,'The Prius passes more pedestrians and turns right off Mateo.'],
  [23.8,'Santa waves at the car as he walks a tiny red-nosed reindeer on a leash.'],
+ [30.2,'The Prius stops at Molino while a blue BMW X3 drives past and turns into the garage.'],
  [18.08+extraDrive,'And the real Christmas miracle? A left onto Molino.'],
  [parkingCue+extraDrive,'Parking. That’s on me, too. A right into the garage, then an end spot beside Santa’s sleigh.'],
  [28.7+extraDrive,'My favorite place in the world?'],[33.4+extraDrive,'Right next to you.'],[34.7+extraDrive,`Merry Christmas, Monique. ${signOff} Swipe to turn the globe. Pinch to zoom.`]

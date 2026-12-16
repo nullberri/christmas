@@ -1,6 +1,6 @@
 const fs=require('fs'),es=require('esbuild');
 const path=require('node:path'); const read=n=>fs.readFileSync(path.join(__dirname,'src-globe',n),'utf8');
-let input=['hud.js','core.js','car.js','ornaments.js','town.js','village.js','glitter.js','direct.js','parking.js','raven.js','drive.js','santa.js','train.js','run.js'].map(n=>read(n)).join('\n');
+let input=['hud.js','core.js','car.js','ornaments.js','town.js','village.js','glitter.js','direct.js','parking.js','x3.js','raven.js','drive.js','santa.js','train.js','run.js'].map(n=>read(n)).join('\n');
 if(process.argv.includes('movie')){
  input=input.replace("label('TAP THE SEAL TO OPEN'","label(''").replace("if(!quiet)txt('Best with sound'","if(false)txt('Best with sound'").replace(/fade\(step\(t,30\.9,.*?;\n/,'').replace(/if\(t>36\)fade.*?;\n/,'');
  input=input.replace(/requestAnimationFrame\(update\)\s*\}\);/, '});');
