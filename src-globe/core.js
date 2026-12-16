@@ -103,7 +103,7 @@ const solid=shader(`
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`,
  `varying vec3 P,N,K,L,NL; varying float E;
- uniform float warm,time,district,shell;
+ uniform float warm,time,district,shell,fixedTowerFaces;
  uniform sampler2D grain,woolMap,towers;
  `+fogGL+snowGL+`
  // Cool skylight above and warm reflected lights below the horizon.
@@ -213,7 +213,9 @@ const solid=shader(`
    if(E> -9.2){
     // A continuous UV over each facade keeps the texture gradients valid.
     vec2 bays=vec2(L.x+L.z,L.y*.8);
-    vec2 offset=floor(K.rg*512.+.5)+floor(n.xz*3.+.5);
+    // Bake the window layout to the facade when Molino changes frames.
+    vec2 face=mix(n.xz,-NL.xz,fixedTowerFaces);
+    vec2 offset=floor(K.rg*512.+.5)+floor(face*3.+.5);
     vec3 rooms=texture2D(towers,(bays+offset)/32.).rgb;
     // Even an anisotropic sample can alternate between adjacent lit and
     // unlit rooms on a sliver of side wall. Ease into reflected sky there.
@@ -257,9 +259,9 @@ const solid=shader(`
    }
   }
   gl_FragColor=vec4(haze(color,P),1.);
- }`,{grain:{value:grain},woolMap:{value:woolMap},towers:{value:towerLights()},shell:{value:0}}, {side:T.DoubleSide});
+ }`,{grain:{value:grain},woolMap:{value:woolMap},towers:{value:towerLights()},shell:{value:0},fixedTowerFaces:{value:0}}, {side:T.DoubleSide});
 const furShells=[1,2,3,4,5].map(i=>shader(solid.vertexShader,solid.fragmentShader,
- {grain:solid.uniforms.grain,woolMap:solid.uniforms.woolMap,towers:solid.uniforms.towers,shell:{value:i/5}},{side:T.DoubleSide}));
+ {grain:solid.uniforms.grain,woolMap:solid.uniforms.woolMap,towers:solid.uniforms.towers,shell:{value:i/5},fixedTowerFaces:solid.uniforms.fixedTowerFaces},{side:T.DoubleSide}));
 function furCoat(obj){for(const m of furShells)obj.add(new T.Mesh(obj.geometry,m));return obj}
 // Premultiplied layers let a warm pool and a soft dark footprint share
 // a mesh. Ground effects can follow the character between snow and concrete.

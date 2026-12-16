@@ -288,7 +288,7 @@ const roofs=group(flight);
 }
 // Setbacks, snowy parapets and copper caps break up the skyline. The
 // second row fills gaps between roofs as the flight camera banks.
-function skyline(parent){
+function skyline(parent,material=solid){
  const rng=variation(146);
  for(let row=0;row<2;row++){
   const b=new Batch();
@@ -342,7 +342,7 @@ function skyline(parent){
     b.box(snowWhite,x-.83,h+1.33,z+1,.94,.17,.86,cityTrim)
    }
   }
-  b.done(parent)
+  b.done(parent,material)
  }
 }
 // Keep the towers behind the entire street now visible past the fork.
@@ -358,7 +358,9 @@ const molinoSkyline=group(scene);
 molinoSkyline.visible=false;
 const beyondGarage=group(molinoSkyline,-12,0,0);
 beyondGarage.rotation.y=pi;
-skyline(beyondGarage);
+const molinoTowerMaterial=shader(solid.vertexShader,solid.fragmentShader,
+ {...solid.uniforms,fixedTowerFaces:{value:1}},{side:T.DoubleSide});
+skyline(beyondGarage,molinoTowerMaterial);
 // Half-second marks from 2.25s. Once clear of the cottages the sleigh
 // flies level along Mateo. Only Santa's head follows the car below.
 const flyoverPath=new T.CatmullRomCurve3([

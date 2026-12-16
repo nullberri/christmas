@@ -237,12 +237,12 @@ function setLens(fov){
   eye.setViewOffset(w,h,w*cropX,h*cropY,w/cameraZoom,h/cameraZoom)
  }else eye.clearViewOffset()
 }
-function photo(t,elapsed){
+function photo(t,elapsed,streetFrame){
  // An eased dolly approach, chase, low front three-quarter view, storefront and crane.
  let u=clamp((t-.3)/10.93),x=37.5*(1-u)**1.56;
  const travel=tripDistance(elapsed),driving=t>=swingStart&&t<globePullback,finale=t>=globePullback;
  const swing=step(elapsed,swingStart,chaseStart);
- const inDistrict=travel>=bendExit-3;
+ const inDistrict=streetFrame??(travel>=bendExit-3);
  const pose=driveToBay(travel,inDistrict);
  if(t>=17.3)x=pose.x;
  const z=pose.z;
@@ -388,11 +388,40 @@ function refreshProbe(){
  probe.update(renderer,scene);
  [vehicle.visible,globe.visible,road.visible,flakes.visible]=shown
 }
+const molinoEye=V(),molinoLook=V();
+function aimMolino(){
+ eye.lookAt(look);eye.updateMatrixWorld();dome.position.copy(eye.position)
+}
 function paint(t,elapsed=t){
- photo(t,elapsed);trace(t);
+ const travel=tripDistance(elapsed),priorYaw=yaw;
+ const streetBlend=step(travel,bendExit-5.8,bendExit-.2);
+ const blendingStreet=t>=swingStart&&t<globeFade&&streetBlend>0&&streetBlend<1;
+ photo(t,elapsed,blendingStreet?true:undefined);trace(t);
  const zone=uni.district.value===1?1:uni.district.value===2?probeZone:0;
  if(zone!==probeZone){probeZone=zone;scene.updateMatrixWorld();refreshProbe()}
  streetMat.uniforms.resolution.value.set(buffer.width,buffer.height);
+ if(blendingStreet){
+  // Ease the surrounding buildings and lighting between the two street
+  // frames as the camera rises toward Molino, before the car pauses.
+  garageView.setSize(buffer.width,buffer.height);
+  // Match the camera in both passes so neither the car nor rooflines
+  // drift sideways while the backgrounds blend.
+  molinoEye.copy(eye.position);molinoLook.copy(look);
+  yaw=priorYaw;photo(t,elapsed,false);
+  molinoEye.lerp(eye.position.applyAxisAngle(upAxis,streetYaw).add(streetOffset),1-streetBlend);
+  molinoLook.lerp(look.applyAxisAngle(upAxis,streetYaw).add(streetOffset),1-streetBlend);
+  eye.position.copy(molinoEye).sub(streetOffset).applyAxisAngle(upAxis,-streetYaw);
+  look.copy(molinoLook).sub(streetOffset).applyAxisAngle(upAxis,-streetYaw);
+  aimMolino();renderWorld(garageView);
+  yaw=priorYaw;photo(t,elapsed,true);
+  eye.position.copy(molinoEye);look.copy(molinoLook);
+  aimMolino();renderWorld(buffer);
+  renderer.autoClear=false;
+  dissolve.uniforms.opacity.value=1-streetBlend;quad.material=dissolve;
+  renderer.render(screen,orth);renderer.autoClear=true;
+  finishRender(streetBlend);
+  return
+ }
  const blend=step(t,globeFade,globePullback);
  if(blend>0&&blend<1){
   garageView.setSize(buffer.width,buffer.height);
