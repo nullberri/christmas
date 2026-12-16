@@ -35,6 +35,27 @@ function grainMap(){
  return tex
 }
 const grain=grainMap();
+// Keep occupancy fixed in the building, including at grazing angles. Mipmaps
+// average the full lit area of each window as its width drops below a pixel.
+function towerLights(){
+ const rng=variation(318);
+ const map=make(512,512,1,()=>{
+  rect(0,0,512,512,'#000');
+  for(let y=0;y<512;y+=16)for(let x=0;x<512;x+=16){
+   const lit=rng()>.53,blue=rng()>.9;
+   const level=.23+.72*rng(),tone=blue?[98,185,255]:[255,86+100*rng(),24+83*rng()];
+   const rgb=tone.map(c=>Math.round(c*level));
+   rect(x+4,y+3,8,10,lit?'rgb('+rgb+')':'#050b11');
+   if(lit&&rng()<.46)rect(x+4,y+10,8,3,'#18273961');
+   rect(x+3,y+2,10,1,'#10151c')
+  }
+ });
+ const tex=new T.CanvasTexture(map);
+ tex.flipY=false;
+ tex.wrapS=tex.wrapT=T.RepeatWrapping;
+ tex.anisotropy=8;
+ return tex
+}
 const solid=shader(`
  attribute vec3 paint; attribute float lit;
  varying vec3 P,N,K,L; varying float E;
@@ -46,7 +67,7 @@ const solid=shader(`
  }`,
  `varying vec3 P,N,K,L; varying float E;
  uniform float warm,time,district;
- uniform sampler2D grain,woolMap;
+ uniform sampler2D grain,woolMap,towers;
  `+fogGL+`
  // Cool skylight above and warm reflected lights below the horizon.
  vec3 studio(vec3 r){
@@ -124,24 +145,17 @@ const solid=shader(`
    color*=base*(.14+1.16*stitch+.16*fibre);
    color+=(K+vec3(.046,.025,.037))*(rim*.69+.103*stitch*moon);
   }else if(E< -8.5){
-   // The distant city uses one surface per wall. Filter subpixel rooms
-   // into a soft band and vary the occupied floors on each elevation.
-   // Local coordinates keep both street grids square to their windows.
-   vec2 tile=vec2(L.x+L.z,L.y*.8);
-   vec2 width=clamp(fwidth(tile),.003,1.);
-   vec2 delta=abs(fract(tile)-.5);
-   vec2 pane=1.-smoothstep(vec2(.25,.29)-.5*width,vec2(.25,.29)+.5*width,delta);
-   vec2 cell=floor(tile)+floor(K.rg*512.)+floor(n.xz*3.+.5);
-   vec4 room=textureLod(grain,(cell+.5)/256.,0.);
-   vec3 light=mix(vec3(1.,.34,.066),vec3(1.,.73,.43),room.y);
-   light=mix(light,vec3(.39,.74,1.),step(.9,room.w));
-   float glass=pane.x*pane.y*(1.-abs(n.y));
-   float on=step(.53,room.x)*glass;
-   float floorLine=smoothstep(.41,.49,delta.y)*(1.-width.y);
    float air=exp(-.029*max(0.,distance(cameraPosition,P)-20.));
    if(E> -9.2){
-    color=color*(.65+.43*moon-.24*floorLine)+vec3(.042,.089,.14)*glass;
-    color+=light*on*(.49+1.72*room.z);
+    // A continuous UV over each facade keeps the texture gradients valid.
+    vec2 bays=vec2(L.x+L.z,L.y*.8);
+    vec2 offset=floor(K.rg*512.+.5)+floor(n.xz*3.+.5);
+    vec3 rooms=texture2D(towers,(bays+offset)/32.).rgb;
+    // Even an anisotropic sample can alternate between adjacent lit and
+    // unlit rooms on a sliver of side wall. Ease into reflected sky there.
+    vec2 span=fwidth(bays);
+    rooms=mix(rooms,vec3(.052,.043,.037),smoothstep(.18,.45,max(span.x,span.y)));
+    color=color*(.65+.43*moon)+rooms*2.25*(1.-abs(n.y));
    }else if(E< -9.3)color=K*2.;
    vec3 mist=mix(vec3(.052,.076,.108),vec3(.016,.052,.089),smoothstep(1.,19.,P.y));
    gl_FragColor=vec4(mix(mist,color,air),1.);return;
@@ -162,7 +176,7 @@ const solid=shader(`
    }
   }
   gl_FragColor=vec4(haze(color,P),1.);
- }`,{grain:{value:grain},woolMap:{value:woolMap}}, {side:T.DoubleSide});
+ }`,{grain:{value:grain},woolMap:{value:woolMap},towers:{value:towerLights()}}, {side:T.DoubleSide});
 // Premultiplied layers let a warm pool and a soft dark footprint share
 // a mesh. Ground effects can follow the character between snow and concrete.
 const spillMat=shader(`
