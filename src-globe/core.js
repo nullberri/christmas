@@ -273,6 +273,40 @@ const spillMat=shader(`
   float a=falloff*abs(amount)*pow(max(0.,1.-r2),3.);
   gl_FragColor=amount<0.?vec4(.006,.011,.024,1.)*a:vec4(1.,.432,.107,0.)*a*warm;
  }`,{},{transparent:true,premultipliedAlpha:true,depthWrite:false});
+// Multiplies the snow below: a shaded floor, one wall in shadow and the
+// other catching the moon, and a little pushed-up rim around the sole.
+const printMat=shader(`
+ attribute vec3 paint;attribute float lit;
+ varying vec2 uvPatch,moonUV;varying float amount,falloff;
+ void main(){
+  uvPatch=paint.xy;amount=lit;
+  float c=cos(paint.z),s=sin(paint.z);
+  vec2 m=normalize(vec2(-.49,.39));
+  moonUV=normalize(vec2(m.x*c-m.y*s,m.x*s+m.y*c));
+  vec4 mv=modelViewMatrix*vec4(position,1.);
+  falloff=1.-smoothstep(18.,40.,-mv.z);
+  gl_Position=projectionMatrix*mv;
+ }`,`
+ varying vec2 uvPatch,moonUV;varying float amount,falloff;
+ float ell(vec2 p,vec2 r){return (length(p/r)-1.)*min(r.x,r.y);}
+ float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+ float sole(vec2 p){return smin(ell(p-vec2(-.55,0.),vec2(.42,.62)),ell(p-vec2(.3,.04),vec2(.66,.86)),.35);}
+ void main(){
+  vec2 p=uvPatch;
+  float d=sole(p);
+  vec2 e=vec2(.02,0.);
+  vec2 g=normalize(vec2(sole(p+e.xy)-sole(p-e.xy),sole(p+e.yx)-sole(p-e.yx))+1e-5);
+  float facing=dot(-g,moonUV);
+  float inside=1.-smoothstep(-.02,.02,d);
+  float wall=smoothstep(-.3,-.03,d);
+  vec3 floorTone=vec3(.74,.79,.9)*(.95+.05*step(.5,fract(p.x*5.5))*step(-.1,p.x));
+  vec3 shade=mix(vec3(.36,.44,.66),vec3(.98,.99,1.),smoothstep(-.3,.5,facing));
+  vec3 m=mix(vec3(1.),mix(floorTone,shade,wall),inside);
+  float rim=smoothstep(.0,.05,d)*(1.-smoothstep(.06,.24,d));
+  m*=1.-rim*.22*max(0.,-dot(g,moonUV));
+  float k=clamp(abs(amount),0.,1.)*falloff;
+  gl_FragColor=vec4(mix(vec3(1.),m,k),1.);
+ }`,{},{transparent:true,depthWrite:false,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor});
 function footprint(parent,w,d){
  const b=new Batch();
  b.spill(0,.006,0,w,d,-.63);
@@ -380,6 +414,17 @@ class Batch{
   for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]){
    layers.p.push(x+u*w*c+v*d*s,y,z-u*w*s+v*d*c);layers.n.push(0,1,0);
    layers.k.push(u,v,0);layers.e.push(strength)
+  }
+  layers.index.push(i,i+1,i+2,i,i+2,i+3)
+ }
+ // A boot pressed into snow: a sole-shaped quad whose angle rides along so
+ // the shader can light its walls from the moon.
+ print(x,y,z,len,wid,strength,angle=0){
+  const layers=this.prints??=new Batch();
+  const i=layers.e.length,c=cos(angle),s=sin(angle);
+  for(const [u,v] of [[-1.3,-1.6],[-1.3,1.6],[1.3,1.6],[1.3,-1.6]]){
+   layers.p.push(x+u*len*c+v*wid*s,y,z-u*len*s+v*wid*c);layers.n.push(0,1,0);
+   layers.k.push(u,v,angle);layers.e.push(strength)
   }
   layers.index.push(i,i+1,i+2,i,i+2,i+3)
  }

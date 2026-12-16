@@ -432,9 +432,12 @@ const landingPark=group(flight);
  // Boot prints between the walkway and the snowman.
  for(let j=0;j<17;j++){
   const x=-23.64-j*.32,z=-20.62-j*.168+.37*sin(j*.45)+.094*(j%2?1:-1);
-  b.egg(0xa3b5cd,x,.154,z,.117,.009,.058,powderSnow)
+  // Heading of the walk between this print and the next.
+  const angle=Math.atan2(.168-.1665*cos(j*.45),-.32);
+  b.print(x,.157,z,.15,.062,1,angle)
  }
  b.done(landingPark);
+ b.prints.done(landingPark,printMat);
  const snowman=group(landingPark,-26.68,.15,-21.04),frost=new Batch();
  snowman.rotation.y=-1.09;
  const coal=0x191622,wool=0xcc1531;
