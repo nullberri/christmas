@@ -79,6 +79,62 @@ function santaIntro(t){
 const flight=group(scene),rig=group(flight),cockpit=group(flight),rider=group(rig);
 const flyingTeam=hitchTeam(rig,4.1,2.4,.82,.22);
 flight.visible=false;
+
+// A separate sky for the open sleigh. Sample by direction so stars and the
+// moon stay put as the camera pitches over the train and banks into town.
+const polarSky=mesh(flight,dome.geometry,shader(`
+ varying vec3 ray;
+ void main(){
+  ray=position;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,`
+ varying vec3 ray;
+ uniform sampler2D grain;
+ uniform float rideTime;
+ vec3 stars(vec2 p,float scale){
+  vec2 uv=p*scale;
+  vec4 seed=textureLod(grain,(floor(uv)+.5)/256.,0.);
+  vec2 q=(fract(uv)-.17-.66*seed.xy);
+  float d=dot(q,q);
+  float flash=.74+.26*sin(3.*rideTime+seed.w*87.);
+  float light=exp(-d*412.)+.17*exp(-d*52.);
+  light+=.54*exp(-78.*min(abs(q.x),abs(q.y))-d*17.)*step(.984,seed.z);
+  return mix(vec3(.49,.81,1.),vec3(1.,.77,.37),seed.w)*light*flash*smoothstep(.84,1.,seed.z);
+ }
+ void main(){
+  vec3 d=normalize(ray);
+  float x=atan(d.z,-d.x),y=d.y;
+  vec3 sky=mix(vec3(.026,.083,.116),vec3(.002,.008,.032),smoothstep(-.084,.42,y));
+  vec2 uv=vec2(x,asin(clamp(y,-1.,1.)));
+  sky+=(stars(uv,28.)+.53*stars(uv,54.))*smoothstep(.02,.32,y);
+
+  // Two translucent curtains, with a bright lower edge and long fine rays.
+  for(int i=0;i<2;i++){
+   float layer=float(i),t=rideTime*.16+layer*5.;
+   float u=x+.042*sin(7.*x+t)+.063*y+.013*sin(16.*x-t);
+   float base=.187+.071*sin(u*5.+t)+.029*sin(u*13.-t)+.075*layer;
+   float h=y-base;
+   vec3 folds=texture2D(grain,vec2(u*.45+.04*t,.035*t)).rgb;
+   float thread=texture2D(grain,vec2(u*2.7-.08*t,.07*t)).a;
+   float bands=(.24+.86*folds.g)*(.46+folds.b*.76+thread*.38);
+   float glow=smoothstep(-.046,.022,h)*exp(-max(0.,h)*(6.8+7.*folds.r));
+   vec3 tint=mix(vec3(.009,.24,.144),vec3(.083,.048,.228),smoothstep(.004,.21,h)+layer*.13);
+   sky+=tint*glow*bands*(.67-.39*layer)*(.66+.34*sin(4.*u+.58*t));
+  }
+  vec2 moon=(uv-vec2(-.753,.322))*vec2(cos(uv.y),1.)/.052;
+  float r=length(moon);
+  sky+=vec3(.138,.18,.29)*exp(-r*.46)+vec3(.31,.24,.14)*exp(-abs(r-1.)*3.2);
+  if(r<1.04){
+   vec3 dust=textureLod(grain,moon*.051,0.).rgb;
+   float seas=textureLod(grain,moon*.013+.32,0.).g;
+   float relief=.59+.35*smoothstep(.22,.61,seas+.34*dust.r)+.16*dust.b+.17*dot(moon,vec2(-.7,.62));
+   vec3 pearl=mix(vec3(1.28,1.04,.69),vec3(.54,.69,.85),smoothstep(.35,1.,r));
+   sky=mix(sky,pearl*relief,1.-smoothstep(.978,1.018,r));
+  }
+  gl_FragColor=vec4(sky,1.);
+ }`,{grain:{value:grain},rideTime:{value:0}},{side:T.BackSide,depthWrite:false}));
+// Draw after opaque scenery so hidden sky pixels skip the fragment shader.
+polarSky.renderOrder=10;
 {
  const b=new Batch(),fur=0xffefd4;
  santaCoat(b,rider);
@@ -411,7 +467,13 @@ function santaFlight(t){
  if(pov)mateoFlyover(t);
  else molinoLanding(t,land);
  rearPines.visible=!pov;
+ // Molino's street coordinates are rotated relative to the train.
+ polarSky.position.copy(eye.position);
+ polarSky.rotation.y=pov?0:streetYaw;
+ polarSky.material.uniforms.rideTime.value=t;
+ dome.visible=false;
  renderWorld(buffer);finishRender();
+ dome.visible=true;
  rearPines.visible=westRow.visible=molinoLights.visible=true;
  snow(clock,80)
 }
