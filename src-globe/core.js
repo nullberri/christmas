@@ -290,20 +290,20 @@ const printMat=shader(`
  varying vec2 uvPatch,moonUV;varying float amount,falloff;
  float ell(vec2 p,vec2 r){return (length(p/r)-1.)*min(r.x,r.y);}
  float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
- float sole(vec2 p){return smin(ell(p-vec2(-.55,0.),vec2(.42,.62)),ell(p-vec2(.3,.04),vec2(.66,.86)),.35);}
+ float sole(vec2 p){return smin(ell(p-vec2(-.5,0.),vec2(.5,.72)),ell(p-vec2(.28,.03),vec2(.7,.92)),.4);}
  void main(){
   vec2 p=uvPatch;
   float d=sole(p);
   vec2 e=vec2(.02,0.);
   vec2 g=normalize(vec2(sole(p+e.xy)-sole(p-e.xy),sole(p+e.yx)-sole(p-e.yx))+1e-5);
   float facing=dot(-g,moonUV);
-  float inside=1.-smoothstep(-.02,.02,d);
-  float wall=smoothstep(-.3,-.03,d);
-  vec3 floorTone=vec3(.74,.79,.9)*(.95+.05*step(.5,fract(p.x*5.5))*step(-.1,p.x));
-  vec3 shade=mix(vec3(.36,.44,.66),vec3(.98,.99,1.),smoothstep(-.3,.5,facing));
+  float inside=1.-smoothstep(-.09,.09,d);
+  float wall=smoothstep(-.38,-.02,d);
+  vec3 floorTone=vec3(.86,.89,.95)*(.97+.03*step(.5,fract(p.x*5.5))*step(-.1,p.x));
+  vec3 shade=mix(vec3(.64,.7,.85),vec3(1.),smoothstep(-.4,.6,facing));
   vec3 m=mix(vec3(1.),mix(floorTone,shade,wall),inside);
   float rim=smoothstep(.0,.05,d)*(1.-smoothstep(.06,.24,d));
-  m*=1.-rim*.22*max(0.,-dot(g,moonUV));
+  m*=1.-rim*.1*max(0.,-dot(g,moonUV));
   float k=clamp(abs(amount),0.,1.)*falloff;
   gl_FragColor=vec4(mix(vec3(1.),m,k),1.);
  }`,{},{transparent:true,depthWrite:false,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor});

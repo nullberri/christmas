@@ -434,7 +434,7 @@ const landingPark=group(flight);
   const x=-23.64-j*.32,z=-20.62-j*.168+.37*sin(j*.45)+.094*(j%2?1:-1);
   // Heading of the walk between this print and the next.
   const angle=Math.atan2(.168-.1665*cos(j*.45),-.32);
-  b.print(x,.157,z,.15,.062,1,angle)
+  b.print(x,.157,z,.17,.085,1,angle)
  }
  b.done(landingPark);
  b.prints.done(landingPark,printMat);

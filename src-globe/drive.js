@@ -479,7 +479,7 @@ const bootPrints=(()=>{
   const d=45.4+i*.47,side=i%2?1:-1,p=pathAt(d,3.78);
   const x=p.x+side*.1*sin(p.angle),z=p.z+side*.1*cos(p.angle);
   // Santa walks toward the garage, against the path's direction.
-  b.print(x,.168,z,.15,.062,1,p.angle+pi);
+  b.print(x,.168,z,.17,.085,1,p.angle+pi);
   marks.push(d)
  }
  const mesh=b.prints.done(streets,printMat),lit=mesh.geometry.attributes.lit;
