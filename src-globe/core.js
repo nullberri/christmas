@@ -58,13 +58,24 @@ function towerLights(){
  const rng=variation(318);
  const map=make(512,512,1,()=>{
   rect(0,0,512,512,'#000');
-  for(let y=0;y<512;y+=16)for(let x=0;x<512;x+=16){
-   const lit=rng()>.53,blue=rng()>.9;
-   const level=.23+.72*rng(),tone=blue?[98,185,255]:[255,86+100*rng(),24+83*rng()];
-   const rgb=tone.map(c=>Math.round(c*level));
-   rect(x+4,y+3,8,10,lit?'rgb('+rgb+')':'#050b11');
-   if(lit&&rng()<.46)rect(x+4,y+10,8,3,'#18273961');
-   rect(x+3,y+2,10,1,'#10151c')
+  for(let y=0;y<512;y+=16){
+   // Each floor has its own mood: an office left on, a dark storey, or homes.
+   const floor=rng(),office=floor>.9,dark=floor<.16,share=dark?.08:office?.94:.4+.3*rng();
+   for(let x=0;x<512;x+=16){
+    const lit=rng()<share,blue=!office&&rng()>.92;
+    const level=office?.62+.2*rng():.23+.72*rng();
+    const tone=office?[205,228,255]:blue?[98,185,255]:[255,86+100*rng(),24+83*rng()];
+    const rgb=tone.map(c=>Math.round(c*level));
+    rect(x+4,y+3,8,10,lit?'rgb('+rgb+')':'#050b11');
+    if(lit&&!office){
+     const blind=rng();
+     if(blind<.3)rect(x+4,y+3,8,3+Math.floor(5*rng()),'#2a1a1288');
+     else if(blind<.5)rect(x+4,y+10,8,3,'#18273961');
+     else if(blind<.6)rect(x+7,y+6,3,7,'#0b0d1199')
+    }
+    if(office)rect(x+4,y+8,8,1,'#5e6b7a');
+    rect(x+3,y+2,10,1,'#10151c')
+   }
   }
  });
  const tex=new T.CanvasTexture(map);
@@ -181,7 +192,9 @@ const solid=shader(`
     color=color*(.65+.43*moon)+rooms*2.25*(1.-abs(n.y));
    }else if(E< -9.3)color=K*2.;
    vec3 mist=mix(vec3(.052,.076,.108),vec3(.016,.052,.089),smoothstep(1.,19.,P.y));
-   gl_FragColor=vec4(mix(mist,color,air),1.);return;
+   // Low winter haze pools around the bases of the distant towers.
+   air*=mix(.55,1.,max(smoothstep(1.5,14.,P.y),1.-smoothstep(20.,30.,distance(cameraPosition,P))));
+   gl_FragColor=vec4(mix(mist,color,clamp(air,0.,1.)),1.);return;
   }else if(E< -6.15&&E> -6.35){
    // Track ballast: jittered stones with dark gaps, snow caught on the tops.
    vec2 g=L.xz*15.,c=floor(g),f=fract(g),id=c;
