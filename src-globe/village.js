@@ -294,11 +294,13 @@ function reindeer(x,y,lead,parent,close=false,coat=0xaf683b){
    l.egg(ink,end*.43,-.45,0,.079);
    }
    const leg=l.done(deer);
+   if(close)furCoat(leg);
    leg.position.set(end*.314,-.084,z);
    legs.push({leg,s,end})
   }
  }
- b.done(deer);
+ const body=b.done(deer);
+ if(close)furCoat(body);
  return {deer,legs}
 }
 // Santa's close-up flight and landing show both partners in each pair.

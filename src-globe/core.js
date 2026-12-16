@@ -86,15 +86,24 @@ function towerLights(){
 }
 const solid=shader(`
  attribute vec3 paint; attribute float lit;
- varying vec3 P,N,K,L; varying float E;
+ varying vec3 P,N,K,L,NL; varying float E;
+ uniform float shell;
  void main(){
-  P=(modelMatrix*vec4(position,1.)).xyz;
+  // Fur shells: copies of the coat pushed out along the normal, each one
+  // keeping only the hairs that reach it. Everything else collapses away.
+  vec3 pos=position;
+  if(shell>0.){
+   if(lit> -5.15||lit< -5.35){gl_Position=vec4(0.,0.,-2.,1.);return;}
+   pos+=normal*shell*.024+vec3(.3,-.5,0.)*shell*shell*.016;
+  }
+  NL=normal;
+  P=(modelMatrix*vec4(pos,1.)).xyz;
   N=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);
   L=position;K=paint;E=lit;
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`,
- `varying vec3 P,N,K,L; varying float E;
- uniform float warm,time,district;
+ `varying vec3 P,N,K,L,NL; varying float E;
+ uniform float warm,time,district,shell;
  uniform sampler2D grain,woolMap,towers;
  `+fogGL+snowGL+`
  // Cool skylight above and warm reflected lights below the horizon.
@@ -108,6 +117,16 @@ const solid=shader(`
    +vec3(1.,.56,.21)*window*(.23+1.42*pow(.5+.5*cos(18.*r.x+5.*r.z),4.))*warm;
  }
  void main(){
+  if(shell>0.){
+   // One hair per cell, rooted where the cell meets the coat and thinning
+   // toward its tip. Project on the face's dominant axis.
+   vec3 a=abs(NL);
+   vec2 q=(a.x>a.y&&a.x>a.z?L.yz:a.y>a.z?L.xz:L.xy)*170.;
+   vec2 c=floor(q);
+   vec2 f=fract(q)-.5-(vec2(hash1(c),hash1(c+7.1))-.5)*.45;
+   float r=(.52-.42*shell)*step(.12,hash1(c+3.3))*step(shell,.55+.45*hash1(c+9.7));
+   if(dot(f,f)>r*r)discard;
+  }
   if(E>0.){
    vec3 emission=K*E*(E>9.?1.:warm);
    if(E<1.6)emission*=vec3(.92,.71,.48)*(.86+.14*sin(P.x*5.4+P.z*2.8)*cos(P.y*2.98));
@@ -159,16 +178,9 @@ const solid=shader(`
    float nap=texture2D(grain,uv*1.45).r;
    color*=base*(.81+.28*nap);
    if(E< -5.15){
-    // Fur: fine strands combed one way, darker roots and paler tips that
-    // catch the moon along the silhouette.
-    // About a hundred strands across a body, stretched along the coat.
-    vec2 comb=vec2(uv.x*.42,uv.y*.05);
-    float strands=texture2D(grain,comb).g*.6+texture2D(grain,comb*vec2(1.9,1.4)+.31).r*.4;
-    float clumps=texture2D(grain,uv*.18).b;
-    float tips=smoothstep(.35,.85,strands);
-    color*=.72+.46*strands*(.55+.65*clumps);
-    color+=K*tips*.16*(.4+.8*moon);
-    color+=rim*K*(.25+.7*tips)*(.5+.6*moon);
+    // Shadowed roots under the shells, paler moonlit tips on top.
+    color*=mix(.62,1.12,shell);
+    color+=rim*K*.5*shell*(.5+.6*moon);
    }
    color+=rim*(K+.055)*(.39+.45*moon);
   }else if(E< -11.5){
@@ -239,7 +251,10 @@ const solid=shader(`
    }
   }
   gl_FragColor=vec4(haze(color,P),1.);
- }`,{grain:{value:grain},woolMap:{value:woolMap},towers:{value:towerLights()}}, {side:T.DoubleSide});
+ }`,{grain:{value:grain},woolMap:{value:woolMap},towers:{value:towerLights()},shell:{value:0}}, {side:T.DoubleSide});
+const furShells=[1,2,3,4,5,6,7,8].map(i=>shader(solid.vertexShader,solid.fragmentShader,
+ {grain:solid.uniforms.grain,woolMap:solid.uniforms.woolMap,towers:solid.uniforms.towers,shell:{value:i/8}},{side:T.DoubleSide}));
+function furCoat(obj){for(const m of furShells)obj.add(new T.Mesh(obj.geometry,m));return obj}
 // Premultiplied layers let a warm pool and a soft dark footprint share
 // a mesh. Ground effects can follow the character between snow and concrete.
 const spillMat=shader(`
