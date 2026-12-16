@@ -31,8 +31,10 @@ const streetMat=shader(vp,`
   col*=.36+.64*smoothstep(0.,1.4,min(p.y+28.6,6.-p.x));
   col*=.29+.71*smoothstep(.57,1.21,length((p-vec2(-5.1,-25.))*vec2(.81,.4)));
  }
- float foot=length(car*vec2(.36,.78));
- float contact=.14+.86*smoothstep(.39,1.16,foot);
+ // The focus follows the airborne sleigh during the descent. Its shadow
+ // spreads and fades with altitude. The car always has zero clearance.
+ float foot=length(car*vec2(.36,.78))/(1.+.37*focus.y);
+ float contact=mix(.14+.86*smoothstep(.39,1.16,foot),1.,smoothstep(0.,2.58,focus.y));
  col*=contact;
  float dx=car.x-2.15;
  float h=abs(abs(car.y)-.66);

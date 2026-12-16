@@ -449,6 +449,81 @@ const landingPark=group(flight);
  frost.done(snowman)
 }
 
+// Sample the same descent for the sleigh and the sparks left in its wake.
+// No frame history is needed on a pause, a seek or a second trip.
+function landingPose(t){
+ const brake=1.18,remaining=max(0,11.55-t);
+ const roll=remaining<brake?remaining*remaining/(2*brake):remaining-brake/2;
+ const x=-14.27-.73*(1-step(t,8.6,11.22)),z=-14.68+8.55*roll;
+ const y=9.3*(remaining/2.95)**1.7;
+ const pitch=.44*(1-step(t,8.8,11.33));
+ return {x,y,z,pitch}
+}
+const settleSleigh=(()=>{
+ const contact=new Batch();
+ for(const {deer} of flyingTeam){
+  const {x,z}=deer.position;
+  contact.spill(x,.004,z,1.14,.66,-.74);
+  for(const end of [-1,1])for(const s of [-1,1]){
+   contact.spill(x+end*.31,.005,z+s*.135,.24,.15,-.95)
+  }
+ }
+ for(const side of [-1,1]){
+  contact.spill(0,.003,side*.65,2.83,.19,-.94);
+  contact.spill(-1.77,.004,side*.7,1.59,.93,.41)
+ }
+ const shadow=contact.patches.done(landingPark,spillMat);
+ shadow.rotation.y=-pi/2;
+ const strength=shadow.geometry.attributes.lit;
+ const weights=strength.array.slice();
+ strength.setUsage(T.DynamicDrawUsage);
+
+ // The two curling gold trails break into short bouncing flecks as the
+ // runners touch the paving. Draw them in depth, including the reflection.
+ const count=320,geo=new T.BufferGeometry(),rng=variation(251225);
+ const motes=Array.from({length:count},()=>[rng(),rng(),rng(),rng()]);
+ const pos=new T.BufferAttribute(new Float32Array(3*count),3).setUsage(T.DynamicDrawUsage);
+ const lum=new T.BufferAttribute(new Float32Array(count),1).setUsage(T.DynamicDrawUsage);
+ geo.setAttribute('position',pos);geo.setAttribute('lum',lum);
+ const trail=new T.Points(geo,shader(`
+  uniform float height;
+  attribute float lum;
+  varying float power;
+  void main(){
+   vec4 p=modelViewMatrix*vec4(position,1.);
+   power=lum;
+   gl_PointSize=clamp(height*(.17+.28*lum)/max(1.,-p.z),2.,54.);
+   gl_Position=projectionMatrix*p;
+  }`,`
+  varying float power;
+  void main(){
+   vec2 st=gl_PointCoord-.5;
+   float r=dot(st,st);
+   float star=exp(-52.*min(abs(st.x),abs(st.y))-r*14.);
+   float light=exp(-334.*r)*3.+exp(-22.*r)*.29+star*.53;
+   gl_FragColor=vec4(vec3(1.,.51,.108)*power*light,1.);
+  }`,{},{transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+ trail.frustumCulled=false;
+ landingPark.add(trail);
+ return (t,x,y,z)=>{
+  shadow.position.set(x,0,z);
+  const weight=1-step(y,0,1.05);
+  for(let i=0;i<weights.length;i++)strength.setX(i,weights[i]*weight);
+  strength.needsUpdate=true;
+  for(let i=0;i<count;i++){
+   const [a,b,c,d]=motes[i],side=i%2?1:-1;
+   const age=mod(a+t*.97,1),born=t-age/.97;
+   const p=landingPose(born),dust=1-step(p.y,0,.54);
+   const runner=1.78-dust*3.14*b;
+   const radius=(.04+age*(.39+.71*c))*(1.+dust);
+   const dx=side*.65+radius*sin(tau*d+age*4.);
+   const dy=.08+runner*sin(p.pitch)+radius*cos(tau*d+age*4.)+.22*age-.48*age*age;
+   pos.setXYZ(i,p.x+dx,max(.036,p.y+dy)+dust*.36*sin(age*pi),p.z+runner*cos(p.pitch)+age*(c-.5)*1.8);
+   lum.setX(i,(.26+.87*c*c)*(1-age)**1.7*(1-step(born,11.44,11.62))*(.73+.27*cos(b*19.+age*23.)))
+  }
+  pos.needsUpdate=lum.needsUpdate=true
+ }
+})();
 // Molino runs along x = -15. The garage opens to the right at z = -17.
 // Stop the runners in the street with the team spanning the open bay.
 function molinoLanding(t,land){
@@ -460,16 +535,13 @@ function molinoLanding(t,land){
  // The reverse angle removes the west anchor points with their houses.
  molinoLights.visible=false;
  uni.light.value=0;
- const u=t-8.6,brake=1.18,remaining=max(0,11.55-t);
- const roll=remaining<brake?remaining*remaining/(2*brake):remaining-brake/2;
- const x=-14.27-.73*(1-step(t,8.6,11.22)),z=-14.68+8.55*roll;
- const y=9.3*(remaining/2.95)**1.7;
- const pitch=.44*(1-step(t,8.8,11.33));
+ const u=t-8.6,{x,y,z,pitch}=landingPose(t);
  rig.position.set(x,y,z);
  rig.rotation.set(.05*sin(2*u)*(1-land),-pi/2,pitch,'YXZ');
  parkedSleigh.visible=true;parkedSleigh.userData.cap.visible=false;
  parkedSleigh.position.copy(rig.position);parkedSleigh.quaternion.copy(rig.quaternion);
- uni.focus.value.set(x,0,z);
+ uni.focus.value.copy(rig.position);
+ settleSleigh(t,x,y,z);
  streetMat.uniforms.forward.value.set(0,-1);
  const lower=step(t,8.6,11.65);
  // Lead the team through the orbit so the front antlers stay in frame.
@@ -477,8 +549,7 @@ function molinoLanding(t,land){
  const center=z-3.13-1.14*sin(pi*lower);
  eye.position.set(x-radius*sin(azimuth),y*.7+4.35-.86*lower,center-radius*cos(azimuth));
  aimAt(V(x,y+1.42+.37*lower-1.4*pitch,center),63);
- tightenTraces(flyingTeam,-.91,1.35,.29);
- burst(mid,H*.635,(t-11.4)/.94,92,161)
+ tightenTraces(flyingTeam,-.91,1.35,.29)
 }
 function santaFlight(t){
  const pov=t<8.6,land=step(t,10.36,11.55);
@@ -487,7 +558,7 @@ function santaFlight(t){
  for(const [i,{deer,legs,front}] of flyingTeam.entries()){
   const phase=7.8*t+i*1.9;
   deer.rotation.y=0;
-  deer.position.y=mix(1.03+.094*sin(phase)+(front&&!pov?.35:0),.785,land);
+  deer.position.y=mix(1.03+.094*sin(phase)+(front&&!pov?.35:0),.772,land);
   deer.rotation.z=.072*cos(phase)*(1-land);
   // Swing the outstretched hooves underneath the body at touchdown.
   for(const {leg,s,end} of legs){
