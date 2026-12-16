@@ -88,6 +88,7 @@ flight.visible=false;
 
 // A separate sky for the open sleigh. Sample by direction so stars and the
 // moon stay put as the camera pitches over the train and banks into town.
+const moonMap=new T.Texture(new Image());
 const polarSky=mesh(flight,dome.geometry,shader(`
  varying vec3 ray;
  void main(){
@@ -98,7 +99,7 @@ const polarSky=mesh(flight,dome.geometry,shader(`
   gl_Position=clip.xyww;
  }`,`
  varying vec3 ray;
- uniform sampler2D grain;
+ uniform sampler2D grain,moonMap;
  uniform float rideTime;
  vec3 stars(vec2 p,float scale){
   vec2 uv=p*scale;
@@ -130,18 +131,23 @@ const polarSky=mesh(flight,dome.geometry,shader(`
    vec3 tint=mix(vec3(.009,.24,.144),vec3(.083,.048,.228),smoothstep(.004,.21,h)+layer*.13);
    sky+=tint*glow*bands*(.67-.39*layer)*(.66+.34*sin(4.*u+.58*t));
   }
-  vec2 moon=(uv-vec2(-.753,.322))*vec2(cos(uv.y),1.)/.052;
-  float r=length(moon);
-  sky+=vec3(.138,.18,.29)*exp(-r*.46)+vec3(.31,.24,.14)*exp(-abs(r-1.)*3.2);
-  if(r<1.04){
-   vec3 dust=textureLod(grain,moon*.051,0.).rgb;
-   float seas=textureLod(grain,moon*.013+.32,0.).g;
-   float relief=.59+.35*smoothstep(.22,.61,seas+.34*dust.r)+.16*dust.b+.17*dot(moon,vec2(-.7,.62));
-   vec3 pearl=mix(vec3(1.28,1.04,.69),vec3(.54,.69,.85),smoothstep(.35,1.,r));
-   sky=mix(sky,pearl*relief,1.-smoothstep(.978,1.018,r));
+  // Project the baked lunar disc onto its own tangent plane. Keep the
+  // halo in the sky so it passes behind the rooftops with the moon.
+  vec3 center=vec3(-cos(.753)*cos(.322),sin(.322),-sin(.753)*cos(.322));
+  vec3 east=normalize(cross(center,vec3(0.,1.,0.)));
+  vec2 moon=vec2(dot(d,east),dot(d,cross(east,center)))/.052;
+  float r=length(d-center)/.052;
+  float edge=max(.006,fwidth(r));
+  float lod=log2(float(textureSize(moonMap,0).x)*length(dFdy(moon))/2.08);
+  sky+=vec3(.098,.157,.29)*exp(-r*.48)+vec3(.48,.34,.17)*exp(-abs(r-1.)*4.2);
+  if(r<1.06){
+   float dust=textureLod(moonMap,.5+moon/2.08,lod).r;
+   vec3 light=mix(vec3(.073,.114,.19),vec3(2.06,1.72,1.14),dust*dust*dust);
+   light+=vec3(.17,.15,.12)*smoothstep(.87,1.,r);
+   sky=mix(sky,light,1.-smoothstep(1.-edge,1.+edge,r));
   }
   gl_FragColor=vec4(sky,1.);
- }`,{grain:{value:grain},rideTime:{value:0}},{side:T.BackSide,depthWrite:false}));
+ }`,{grain:{value:grain},moonMap:{value:moonMap},rideTime:{value:0}},{side:T.BackSide,depthWrite:false}));
 // Draw after opaque scenery so hidden sky pixels skip the fragment shader.
 polarSky.renderOrder=10;
 polarSky.frustumCulled=false;
@@ -178,20 +184,8 @@ polarSky.frustumCulled=false;
   tack.bulb(-.427,.22,s*.225,.036,0xffbd41,1.15);
   tack.done(deer)
  }
- // Foreground brass rim, reins and fur cuffs in Santa's field of view.
  const hands=new Batch();
- hands.box(0x760c1a,0,-.497,-.673,1.45,.15,.089,enamel);
- hands.rod(gilt,[-.73,-.411,-.66],[.687,-.411,-.66],.017,metal,16);
- // The right gunwale continues past Santa as he leans over it.
- hands.box(0x760c1a,.687,-.497,.31,.089,.15,1.95,enamel);
- hands.box(0x4c0d1a,0,-.579,.31,1.4,.038,1.95,velour);
- hands.rod(gilt,[.687,-.411,-.66],[.687,-.411,1.28],.017,metal,16);
- hands.egg(gilt,.687,-.411,-.66,.034);
- for(let i=0;i<30;i++)hands.bulb(.638,-.448,-.58+i*.062,.007,0xffba53,1.21);
- for(let j=-6;j<=6;j++){
-  hands.egg(gilt,j*.052,-.448,-.624,.006,.006,.006,metal);
-  hands.bulb(j*.052,-.448,-.618,.007,0xffba53,1.21)
- }
+ cockpitRail(hands);
  // Mittens face the viewer, with stitched stars and a sheepskin cuff.
  for(const s of [-1,1]){
   hands.sweep(0xbb102b,[[s*.197,-.51,-.058],[s*.19,-.451,-.368],[s*.138,-.337,-.474]],.087,velour,16,12,.059);
@@ -228,6 +222,46 @@ polarSky.frustumCulled=false;
   hands.egg(gilt,...stitch(0,0),.0045,.0045,.0045,metal)
  }
  hands.done(cockpit).position.set(0,-.027,-.037)
+}
+// The camera looks straight down onto the gunwale during the turn.
+// Run the same inlay around the corner, with the lamps on the inner face.
+function cockpitRail(b){
+ const ruby=0x780e21,brass=0xf3b34d,green=0x008367;
+ b.box(ruby,-.043,-.497,-.66,1.375,.15,.089,enamel);
+ b.box(ruby,.687,-.497,.31,.089,.15,2.03,enamel);
+ b.box(0x4c0d1a,0,-.579,.31,1.4,.038,1.95,velour);
+ function rail(x,z,dx,dz,count){
+  const p=(u,v=0,h=0)=>[x+u*dx-v*dz,-.422+h,z+u*dz+v*dx];
+  const len=count*.15;
+  for(const s of [-1,1]){
+   b.rod(brass,p(0,s*.037),p(len,s*.037),.007,metal,12);
+   b.rod(0xd28739,p(0,s*.026),p(len,s*.026),.0015,metal)
+  }
+  for(let i=0;i<count;i++){
+   const u=(i+.5)*.15;
+   // Paired gold scrolls flank an enamel stud.
+   for(const s of [-1,1]){
+    const leaf=[p(u+s*.017,0),p(u+s*.042,.011*s),p(u+s*.061,.008*s),p(u+s*.065,-.002*s),p(u+s*.056,-.004*s)];
+    b.sweep(brass,leaf,.0032,metal,6,19,.0007);
+    b.egg(brass,...leaf.at(-1),.0017,.0017,.0017,metal);
+    b.egg(brass,...p(u+s*.043,-s*.009),.0032,.0032,.0032,metal)
+   }
+   b.egg(brass,...p(u),.023,.008,.017,metal);
+   b.round(green,...p(u,0,.005),.012,.008,.011,enamel);
+   for(const s of [-1,1]){
+    const lamp=p(u+s*.0375,.046,-.032);
+    b.egg(brass,...lamp,.011,.011,.011,metal);
+    b.egg(0xffbf51,...p(u+s*.0375,.053,-.032),.007,.007,.007,4.5)
+   }
+  }
+ }
+ rail(-.675,-.66,1,0,9);
+ rail(.687,-.66,0,1,13);
+ for(const [y,r,h] of [[-.432,.057,.018],[-.415,.05,.021],[-.399,.041,.012]]){
+  b.cyl(brass,.687,y,-.66,r,h,r+.003,metal,24)
+ }
+ b.round(green,.687,-.394,-.66,.036,.029,.036,enamel);
+ b.tor(brass,.687,-.392,-.66,.036,.004,metal,[pi/2,0,0],24)
 }
 // The original tracking shot only sees one side of Mateo. Fill in the
 // opposite block for the view over the roofs.

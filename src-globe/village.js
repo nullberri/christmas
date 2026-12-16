@@ -1,6 +1,28 @@
 // Miniatures on the outer stretch of sidewalk. Local +X is forward.
 const villagers=group(outside);
 villagers.visible=false;
+function santaBoot(knee,side){
+ const b=new Batch(),leather=0x381a18,sole=0x180f12;
+ // The ankle pivots independently of the shin. Rounded toe, stacked
+ // sole and a narrow welt on the outside of each boot.
+ const ring=(y,back,toe,width)=>Array.from({length:24},(_,i)=>{
+  const a=i*tau/24;
+  return [mix(back,toe,.5+.5*cos(a)),y,width*sin(a)*(1+.084*cos(a))]
+ });
+ const profile=(color,rows,finish)=>b.loft(color,rows.map(row=>ring(...row)),finish);
+ profile(leather,[[.092,-.092,.094,.091],[.031,-.099,.105,.1],
+  [-.006,-.107,.161,.103],[-.032,-.11,.219,.107],
+  [-.059,-.111,.235,.112],[-.086,-.108,.232,.109]],polishedLeather);
+ profile(sole,[[-.076,-.111,.236,.112],[-.087,-.118,.245,.118],
+  [-.113,-.118,.245,.118],[-.123,-.112,.239,.112],[-.124,0,.001,.001]],0);
+ profile(0x87543a,[[-.078,-.115,.239,.114],[-.085,-.118,.246,.119]],timber);
+ b.cyl(0x221518,0,.029,0,.105,.063,.109,polishedLeather,20);
+ const z=side*.108;
+ b.box(gilt,.014,.029,z,.102,.074,.022,metal);
+ b.box(leather,.014,.029,z*1.115,.07,.045,.011);
+ b.box(gilt,.037,.029,z*1.18,.053,.011,.009,metal);
+ return b.done(knee)
+}
 function walker(coat,scarf,cap,skin,size=1,style='beanie',parent=villagers){
  const santa=style==='santa',hair=[0x3a211d,0x8f5130,0x291d20,0x56261a][cap%4];
  const piping=style==='beret'||style==='earmuffs';
@@ -72,19 +94,22 @@ function walker(coat,scarf,cap,skin,size=1,style='beanie',parent=villagers){
  for(let side of [-1,1]){
   const leg=group(hips,0,0,(santa?.145:.108)*side),arm=group(torso,0,.528,(santa?.315:.218)*side);
   let l=new Batch();
-  l.rod(santa?coat:pants,[0,0,0],[0,-.38,0],.105,0,8,.09);
-  l.egg(santa?coat:pants,0,-.38,0,.094);
+  l.rod(santa?coat:pants,[0,0,0],[0,-.38,0],.105,santa?velour:0,santa?16:8,.09);
+  if(santa)l.round(coat,0,-.38,0,.092,.095,.092,velour);
+  else l.egg(pants,0,-.38,0,.094);
   l.done(leg);
   const knee=group(leg,0,-.38);
   let shin=new Batch();
-  shin.cyl(santa?coat:pants,0,-.126,0,.09,.252,.078);
-  shin.cyl(boots,0,-.261,0,.104,.224,.098,timber);
-  shin.cyl(santa?0x301b19:boots,0,-.161,0,.113,.058,.112,timber);
-  shin.egg(boots,.063,-.351,0,.17,.084,.107,enamel);
-  shin.egg(0x1c1419,.063,-.401,0,.174,.032,.109);
+  shin.cyl(santa?coat:pants,0,-.126,0,.09,.252,.078,santa?velour:0);
+  shin.cyl(boots,0,santa?-.23:-.261,0,.104,santa?.161:.224,.098,santa?polishedLeather:timber);
+  shin.cyl(santa?0x301b19:boots,0,-.161,0,.113,.058,.112,santa?polishedLeather:timber);
+  const boot=santa?santaBoot(knee,side):null;
   if(santa){
-   shin.box(gilt,.087,-.244,side*.058,.048,.064,.085,metal);
-   shin.box(boots,.114,-.244,side*.058,.012,.036,.055)
+   boot.position.y=-.31;
+   shin.cyl(0x9c6135,0,-.186,0,.114,.007,.113,timber,20)
+  }else{
+   shin.egg(boots,.063,-.351,0,.17,.084,.107,enamel);
+   shin.egg(0x1c1419,.063,-.401,0,.174,.032,.109)
   }
   shin.done(knee);
   let a=new Batch();
@@ -98,7 +123,7 @@ function walker(coat,scarf,cap,skin,size=1,style='beanie',parent=villagers){
    for(let i=0;i<10;i++)a.egg(cream,.036+.092*cos(tau*i/10),-.393,.092*sin(tau*i/10),.034,.068,.034,fleece)
   }
   a.done(arm);
-  limbs.push({leg,knee,arm,side})
+  limbs.push({leg,knee,arm,side,boot})
  }
  const shadow=footprint(root,.64,.46);
  return {root,hips,torso,limbs,shadow,style}
@@ -111,12 +136,14 @@ function stroll(person,x,z,phase,dir=1,stride=1){
  hips.position.y=.815*cos(swing);
  torso.rotation.z=-.045+.019*cos(phase*2);
  if(person.style==='santa'){
+  hips.position.y=(.38+.31)*cos(swing)+.125;
   torso.userData.bag.rotation.set(.064*stride*sin(phase-.47),0,.048*stride*cos(phase*2-.73))
  }
- for(let {leg,knee,arm,side} of limbs){
+ for(let {leg,knee,arm,side,boot} of limbs){
   const lift=max(0,side*cos(phase))*stride;
   leg.rotation.z=side*swing+.37*lift;
   knee.rotation.z=-.74*lift;
+  if(boot)boot.rotation.z=-leg.rotation.z-knee.rotation.z-.093*lift*lift;
   arm.rotation.z=person.style==='gift'?1.16:-side*swing;
   arm.rotation.x=-side*.13
  }

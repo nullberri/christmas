@@ -27,3 +27,7 @@ The eight miniature interiors share one baked texture, `src-globe/windows.jpg`. 
 ## Santa’s wool
 
 The card also embeds `src-globe/knit.jpg`, a tile of twisted yarn rendered in Cycles. Run `blender -b --factory-startup -P art/knit.py` from the repository root to regenerate it, then rebuild.
+
+## Flight sky
+
+Run `blender -b --factory-startup -P art/moon.py` to regenerate `src-globe/moon.jpg` in Blender 5.3. Cycles renders the crater relief and lava plains in grayscale. The flight shader adds moonlight and the halo. Rebuild the card after changing the image.

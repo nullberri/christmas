@@ -35,7 +35,7 @@ vec3 sparkle(vec2 uv,vec3 view,float up){
 // Negative lit values select finishes, positive values are emissive.
 // Keep the surface texture attached to the miniature when the camera moves.
 const metal=-1,enamel=-2,timber=-3,powderSnow=-4,velour=-5,masonry=-6,siding=-7,brick=-8,cityWindows=-9,fur=-5.25;
-const cityTrim=-9.25,cityLight=-9.4,knit=-10,mittenKnit=-11,fleece=-12,gravel=-6.25;
+const cityTrim=-9.25,cityLight=-9.4,knit=-10,mittenKnit=-11,fleece=-12,polishedLeather=-13,gravel=-6.25;
 const woolMap=new T.Texture(new Image());
 woolMap.wrapS=woolMap.wrapT=T.RepeatWrapping;
 woolMap.anisotropy=4;
@@ -183,6 +183,12 @@ const solid=shader(`
     color+=rim*K*.5*shell*(.5+.6*moon);
    }
    color+=rim*(K+.055)*(.39+.45*moon);
+  }else if(E< -12.5){
+   vec2 uv=vec2(L.x+L.z,L.y);
+   float pores=texture2D(grain,uv*.81).r;
+   float shine=exp(-18.*(r.y-.4)*(r.y-.4));
+   float softbox=pow(max(0.,dot(r,normalize(vec3(-.6,.75,.23)))),14.);
+   color=color*(.8+.3*pores)+vec3(.071,.084,.11)*(.45*shine+.84*softbox+.46*rim);
   }else if(E< -11.5){
    vec2 uv=vec2(L.x+.62*L.z,L.y-.53*L.z);
    vec2 tuft=texture2D(grain,uv*.61).rg;

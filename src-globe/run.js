@@ -67,8 +67,8 @@ function setupTimeline(){
  }
  seek.onchange=seek.onpointerup=seek.onpointercancel=seek.onblur=finish
 }
-Promise.all([load(seal,'seal.jpg'),load(roomAtlas.image,'windows.jpg'),load(woolMap.image,'knit.jpg')]).then(()=>{
- roomAtlas.needsUpdate=woolMap.needsUpdate=true;
+Promise.all([load(seal,'seal.jpg'),load(roomAtlas.image,'windows.jpg'),load(woolMap.image,'knit.jpg'),load(moonMap.image,'moon.jpg')]).then(()=>{
+ roomAtlas.needsUpdate=woolMap.needsUpdate=moonMap.needsUpdate=true;
  prepare();show(-1);$('load').hidden=true;
  if(demo)setupTimeline();
  requestAnimationFrame(update)
