@@ -18,7 +18,7 @@ vec3 haze(vec3 col,vec3 p){float d=distance(cameraPosition,p);return mix(col,vec
 // Negative lit values select finishes, positive values are emissive.
 // Keep the surface texture attached to the miniature when the camera moves.
 const metal=-1,enamel=-2,timber=-3,powderSnow=-4,velour=-5,masonry=-6,siding=-7,brick=-8,cityWindows=-9;
-const knit=-10,mittenKnit=-11,fleece=-12;
+const cityTrim=-9.25,cityLight=-9.4,knit=-10,mittenKnit=-11,fleece=-12;
 const woolMap=new T.Texture(new Image());
 woolMap.wrapS=woolMap.wrapT=T.RepeatWrapping;
 woolMap.anisotropy=4;
@@ -126,18 +126,25 @@ const solid=shader(`
   }else if(E< -8.5){
    // The distant city uses one surface per wall. Filter subpixel rooms
    // into a soft band and vary the occupied floors on each elevation.
-   vec2 wall=vec2(abs(n.x)>.5?P.z:P.x,P.y);
-   vec2 tile=wall*vec2(1.14,.81);
+   // Local coordinates keep both street grids square to their windows.
+   vec2 tile=vec2(L.x+L.z,L.y*.8);
    vec2 width=clamp(fwidth(tile),.003,1.);
    vec2 delta=abs(fract(tile)-.5);
-   vec2 pane=1.-smoothstep(vec2(.225,.27)-.5*width,vec2(.225,.27)+.5*width,delta);
-   vec2 cell=floor(tile)+floor(vec2(P.x+P.z-wall.x,0.))*vec2(5.,13.);
-   vec2 room=textureLod(grain,(cell+.5)/256.,0.).rg;
-   vec3 light=mix(vec3(1.,.42,.109),vec3(1.,.77,.48),room.y);
-   float on=step(.54,room.x)*pane.x*pane.y*(1.-abs(n.y));
-   color=color*.68+light*on*(.56+1.09*room.y);
-   float air=exp(-.037*max(0.,distance(cameraPosition,P)-19.));
-   gl_FragColor=vec4(mix(vec3(.009,.039,.047),color,air),1.);return;
+   vec2 pane=1.-smoothstep(vec2(.25,.29)-.5*width,vec2(.25,.29)+.5*width,delta);
+   vec2 cell=floor(tile)+floor(K.rg*512.)+floor(n.xz*3.+.5);
+   vec4 room=textureLod(grain,(cell+.5)/256.,0.);
+   vec3 light=mix(vec3(1.,.34,.066),vec3(1.,.73,.43),room.y);
+   light=mix(light,vec3(.39,.74,1.),step(.9,room.w));
+   float glass=pane.x*pane.y*(1.-abs(n.y));
+   float on=step(.53,room.x)*glass;
+   float floorLine=smoothstep(.41,.49,delta.y)*(1.-width.y);
+   float air=exp(-.029*max(0.,distance(cameraPosition,P)-20.));
+   if(E> -9.2){
+    color=color*(.65+.43*moon-.24*floorLine)+vec3(.042,.089,.14)*glass;
+    color+=light*on*(.49+1.72*room.z);
+   }else if(E< -9.3)color=K*2.;
+   vec3 mist=mix(vec3(.052,.076,.108),vec3(.016,.052,.089),smoothstep(1.,19.,P.y));
+   gl_FragColor=vec4(mix(mist,color,air),1.);return;
   }else{
    vec2 uv=vec2(L.x+L.z,L.y);
    float grit=texture2D(grain,uv*.28).r;

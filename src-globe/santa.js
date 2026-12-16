@@ -249,22 +249,53 @@ function skyline(parent){
  for(let row=0;row<2;row++){
   const b=new Batch();
   for(let i=-7;i<=7;i++){
-   const z=i*5.74+row*2.85,x=-36-13*row-rng()*6;
-   const h=8+row*5+rng()*11,w=4.32+rng();
-   const tone=[0x213945,0x452f32,0x243242,0x25413f][(i+7+row)%4];
+   // Integral bay widths and 1.25 m floors match the facade shader.
+   const z=i*6+row*3,x=-36-13*row-Math.floor(rng()*6);
+   const h=1.25*Math.floor(5+row*7+rng()*9),w=rng()>.39?5:4;
+   const tone=[0x385568,0x734238,0x324364,0x33565a][(i+7+row)%4];
    b.box(tone,x,h/2,z,w,h,w,cityWindows);
-   b.box(snowWhite,x,h,z,w+.2,.21,w+.2);
-   const style=(i+7+row)%4;
+   const cornice=(y,size)=>{
+    b.box(0x274052,x,y-.105,z,size+.27,.22,size+.27,cityTrim);
+    b.box(snowWhite,x,y+.065,z,size+.36,.154,size+.36,cityTrim)
+   };
+   cornice(h,w);
+   if(!row){
+    cornice(3.75,w);
+    // A low arcade on the far sidewalk, visible when Santa looks down.
+    const front=x+w/2;
+    b.box(0x163137,front,.99,z,.26,2.13,w,cityTrim);
+    b.box(i%3?0xffc068:0xff9550,front+.15,1.18,z,.08,1.54,w-.68,cityLight);
+    b.box(0x243444,front+.238,1.6,z,.096,.101,w-.43,cityTrim);
+    for(let j=-2;j<=2;j++){
+     b.box(0x1d2e38,front+.24,1.14,z+j*(w-.57)/4,.16,1.86,.12,cityTrim)
+    }
+    b.box(i%2?0xbb2136:0x177665,front+.5,2.12,z,1.17,.29,w,cityTrim,[0,0,-.2]);
+    b.box(snowWhite,front+.5,2.28,z,1.21,.116,w+.12,cityTrim,[0,0,-.2]);
+    for(let j=-3;j<=3;j++)b.bulb(front+1.11,1.92,z+j*w/7,.081,0xffb64b,1.45);
+    b.spill(front+.34,.035,z,2.86,4.2,-.93);
+    b.spill(front+1.2,.04,z,2.18,w*.6,.155);
+    for(const s of [-1,1]){
+     for(const edge of [-1,1])b.box(0x9b8072,x+edge*w*.5,h*.5,z+s*(w*.5-.048),.19,h,.19,cityTrim)
+    }
+   }
+   const style=(i+7+row+(i%3===0?2:0))%4;
    if(style===0){
-    b.cyl(0x244949,x,h+1.64,z,.13,3.31,w*.7,metal,4,[0,pi/4,0]);
-    b.cyl(gilt,x,h+3.84,z,.042,1.31,.089,metal,6);
-    b.bulb(x,h+4.56,z,.124,0xff5738,1.8)
+    b.cyl(0x326565,x,h+1.4,z,.68,2.8,w*.71,cityTrim,4,[0,pi/4,0]);
+    b.cyl(0xffbb56,x,h+3.1,z,.53,.68,.53,cityLight,8);
+    b.cyl(0x1e4046,x,h+3.95,z,.056,1.1,.82,cityTrim,8);
+    b.cyl(gilt,x,h+4.84,z,.052,1.07,.089,cityTrim,6);
+    b.bulb(x,h+5.46,z,.147,0xff7641,2.3)
    }else if(style===1){
-    b.box(tone,x,h+1.23,z,w*.68,2.46,w*.68,cityWindows);
-    b.box(snowWhite,x,h+2.47,z,w*.72,.21,w*.72)
+    b.box(tone,x,h+1.25,z,3,2.5,3,cityWindows);
+    cornice(h+2.5,3)
+   }else if(style===2){
+    b.box(tone,x,h+.625,z,w-1,1.25,w-1,cityWindows);
+    cornice(h+1.25,w-1);
+    b.cyl(0x4b3842,x,h+2.25,z,1.14,2.,1.14,cityTrim,10);
+    b.cyl(snowWhite,x,h+3.56,z,.04,.74,1.38,cityTrim,10)
    }else{
-    b.box(0x412f2a,x-.83,h+.62,z+1,.87,1.36,.77,brick);
-    b.box(snowWhite,x-.83,h+1.33,z+1,.94,.17,.86)
+    b.box(0x68382f,x-.83,h+.62,z+1,.87,1.36,.77,cityTrim);
+    b.box(snowWhite,x-.83,h+1.33,z+1,.94,.17,.86,cityTrim)
    }
   }
   b.done(parent)
