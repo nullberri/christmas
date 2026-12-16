@@ -311,44 +311,7 @@ function footprint(parent,w,d){
  const b=new Batch();
  b.spill(0,.006,0,w,d,-.63);
  b.spill(.14,.006,.048,w*1.48,d*1.38,-.32);
- // A longer soft shadow leans away from the nearest street lamp.
- const cast=new Batch();
- cast.spill(.55,.008,0,.62,.5,-.66);
- cast.spill(1.05,.009,0,1.05,.62,-.4);
- const shadow=cast.patches.done(parent,spillMat);
- shadow.scale.set(w,1,w);shadow.visible=false;
- casters.push({parent,shadow,w});
  return b.patches.done(parent,spillMat)
-}
-// Lantern heads register here as their batches are placed in the scene.
-const lampHeads=[],casters=[];
-const castFrom=V(),castAt=V(),castQ=new T.Quaternion(),castE=new T.Euler();
-function shown(o){for(;o;o=o.parent)if(!o.visible)return false;return true}
-function castShadows(){
- const lamps=[];
- for(const {obj,points} of lampHeads){
-  if(!shown(obj))continue;
-  for(const p of points)lamps.push(castFrom.copy(p).applyMatrix4(obj.matrixWorld).clone())
- }
- for(const c of casters){
-  c.shadow.visible=false;
-  if(!lamps.length||!shown(c.parent))continue;
-  c.parent.getWorldPosition(castAt);
-  let best=null,dist=1e9;
-  for(const l of lamps){const d=Math.hypot(l.x-castAt.x,l.z-castAt.z);if(d<dist){dist=d;best=l}}
-  if(dist>7.2||dist<.05)continue;
-  // Rotate the patch in world space, then express it in the caster's frame.
-  const angle=Math.atan2(-(castAt.z-best.z),castAt.x-best.x);
-  c.parent.getWorldQuaternion(castQ);castE.setFromQuaternion(castQ,'YXZ');
-  c.shadow.rotation.set(0,angle-castE.y,0);
-  const reach=.75+.42*dist;
-  c.shadow.scale.set(c.w*reach,1,c.w*(.55+.08*dist));
-  c.shadow.visible=true;
-  // Each patch keeps its own strength; scale them together with distance.
-  const lit=c.shadow.geometry.attributes.lit,fade=1-step(dist,4.6,7.2);
-  lit.base??=Float32Array.from(lit.array);
-  if(lit.fade!==fade){lit.fade=fade;for(let i=0;i<lit.array.length;i++)lit.array[i]=lit.base[i]*fade;lit.needsUpdate=true}
- }
 }
 const unitBox=new T.BoxGeometry(),ball6=new T.SphereGeometry(1,8,5),balls=new T.IcosahedronGeometry(1,0);
 const cache=new Map();
@@ -456,7 +419,6 @@ class Batch{
   if(this.lamps.length)glints(parent,this.lamps);
   if(this.panes)this.panes.done(parent,windowGlass);
   if(this.patches)this.patches.done(parent,spillMat);
-  if(this.heads)lampHeads.push({obj,points:this.heads});
   this.p=this.n=this.k=this.e=this.index=null;
   return obj
  }
