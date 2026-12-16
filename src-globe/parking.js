@@ -128,7 +128,8 @@ function winterMaple(b,x,z){
   for(let j=0;j<3;j++)branch(q,a+j*2.09+rng()*.73,h*(.48+rng()*.45),r*.66,level-1)
  }
  branch([x,.14,z],pi/2,1.57,.123,3);
- b.spill(x,.163,z,1.32,1.46,.13)
+ b.spill(x,.163,z,1.32,1.46,.19);
+ b.spill(x,.164,z,2.6,2.6,.07)
 }
 // A transverse market street and a clock above its arcade close the long
 // perspective. Built in relief so they also work in the road reflection.

@@ -105,7 +105,11 @@ function conifer(b,x,z,h,rich=true){
 }
 function lampPost(b,x,z){
  let dark=0x112323;
- b.spill(x,.164,z,1.87,1.54,.172);
+ // A bright core under the lantern fades into a wide warm pool. The lower
+ // layer reaches the road; the sidewalk slab hides it under the curb.
+ b.spill(x,.164,z,1.6,1.4,.29);
+ b.spill(x,.165,z,3.1,2.8,.12);
+ b.spill(x,.012,z,3.4,3.1,.15);
  b.spill(x,.164,z,.46,.4,-.76);
  b.cyl(dark,x,1.58,z,.049,2.88,.066);b.cyl(dark,x,.409,z,.099,.65,.154);
  for(let y of [.21,.49,.68,2.77,2.93,3.49])b.cyl(gilt,x,y,z,y>2.8?.237:.107,.04,undefined,-1);
@@ -229,7 +233,8 @@ function cottage(b,x,z,w,h,tone,hero=false,style=0){
  const trim=hero?0x0e312a:[0x45261a,0x22413e,0x482620,0x1b2936,0x53241b][style];
  const accent=[0xbd1827,0x9a1e28,0x215041,0x18554b,0xb33a2a][style];
  b.box(tone,x,h/2,z-1.42,w,h,2.84,style===3?brick:siding);
- for(const s of [-1,1])b.spill(x+s*w*.306,.163,z+.53,w*.31,1.44,.138);
+ for(const s of [-1,1])b.spill(x+s*w*.306,.163,z+.53,w*.31,1.44,.21);
+ for(const s of [-1,1])b.spill(x+s*w*.306,.164,z+.9,w*.42,2.3,.07);
  b.spill(x,.163,z+.08,w*.75,.71,-.69);
  rooftop(b,x,z,w,h,trim,tone,style);
  if(style===0||style===3){
