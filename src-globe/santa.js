@@ -52,8 +52,14 @@ function endSantaStory(){
 const sleighLayer=2;
 parkedSleigh.traverse(obj=>obj.layers.enable(sleighLayer));
 const dimWorld=shader(quadVert,`
- uniform float amount;
- void main(){gl_FragColor=vec4(.001,.005,.006,amount);}`,
+ uniform float amount;varying vec2 v;
+ // Sink the village into a cold night rather than black, so the sleigh lifts
+ // off in front of faint lit windows and a moonlit glow along the rooftops.
+ void main(){
+  float r=length((v-vec2(.5,.42))*vec2(1.,.62));
+  float hold=.9+.06*smoothstep(.15,.7,r)+.03*smoothstep(.55,.95,v.y);
+  gl_FragColor=vec4(.003,.012,.026,amount*hold);
+ }`,
  {amount:{value:0}},{transparent:true,depthTest:false,depthWrite:false});
 function aimAt(target,fov){
  setLens(fov);look.copy(target);eye.lookAt(look);eye.updateMatrixWorld();
