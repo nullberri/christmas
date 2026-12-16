@@ -39,16 +39,21 @@ const streetMat=shader(vp,`
   // Dry concrete under cover. Diffuse pools follow the overhead fixtures.
   float pool=(.5+.5*cos((p.x+2.)*1.257))*(.5+.5*cos((p.y+16.8)*1.396));
   float grain=.79+.17*n+.18*noise(.83*p)+.08*noise(.31*p);
-  // Each pour cured a little differently. Oil drips sit mid-bay, tyres
-  // scuff along the aisle and the tubes catch faintly in the sealed floor.
+  // Worn, unsealed concrete: no reflections. Each pour cured a little
+  // differently, tyres have polished nothing but left dark rubber along the
+  // aisle, and grime and dust gather at the joints and toward the walls.
   vec2 pour=floor((p+vec2(0.,1.))/3.4);
   float cure=.9+.2*hash(pour);
-  float stain=smoothstep(.58,.82,noise(p*.85+3.1)+.32*noise(p*3.9))*(.55+.45*noise(p*9.));
-  float scuff=smoothstep(.45,.9,noise(vec2(p.x*5.2,p.y*.32)))*(.5+.5*noise(p*.6));
-  float fleck=step(.97,hash(floor(p*61.)))*(1.-smoothstep(.3,.8,fwidth(p.x)*61.));
-  col=(vec3(.083,.093,.105)*cure+vec3(.06,.05,.034)*pool*pool)*grain*(1.-.24*joint);
-  col*=1.-.38*stain-.16*scuff;
-  col+=vec3(.016,.017,.018)*fleck+a*.042*(1.-joint)*(1.-.6*stain);
+  float drip=smoothstep(.7,.9,noise(p*1.7+3.1)+.25*noise(p*6.3))*(.5+.5*noise(p*13.));
+  float rubber=smoothstep(.55,.95,noise(vec2(p.x*4.1,p.y*.22)))*(.45+.55*noise(p*.5));
+  float sand=mix(.5,noise(p*29.)*.6+noise(p*67.)*.4,1.-smoothstep(.2,.7,fwidth(p.x)*29.));
+  float fleck=step(.965,hash(floor(p*61.)))*(1.-smoothstep(.3,.8,fwidth(p.x)*61.));
+  float edge=1.-smoothstep(.43,.5,max(slab.x,slab.y));
+  float dust=(1.-edge)*.5+(1.-smoothstep(0.,2.5,min(p.y+28.6,6.-p.x)))*.6;
+  col=(vec3(.088,.09,.092)*cure+vec3(.05,.043,.032)*pool*pool)*grain*(.86+.28*sand)*(1.-.2*joint);
+  col*=1.-.3*drip-.2*rubber;
+  col=mix(col,vec3(.1,.096,.088)*grain,.35*dust*(1.-joint));
+  col+=vec3(.012)*fleck;
   col*=.36+.64*smoothstep(0.,1.4,min(p.y+28.6,6.-p.x));
   col*=.29+.71*smoothstep(.57,1.21,length((p-vec2(-5.1,-25.))*vec2(.81,.4)));
  }
@@ -61,7 +66,7 @@ const streetMat=shader(vp,`
  float h=abs(abs(car.y)-.66);
  float beam=exp(-2.*h*h/max(.025,.14+dx*.3))*smoothstep(-.21,.57,dx)*exp(-abs(dx)*.59);
  col+=vec3(.49,.79,1.)*beam*light*(garage?.22:(.51+n)*(.78-.51*seam));
- col+=vec3(.55,.021,.005)*exp(-4.*h*h-abs(dx+4.55)*2.)*(garage?.15:.55)*light;
+ col+=vec3(.55,.021,.005)*(garage?exp(-.8*car.y*car.y-abs(dx+3.)*1.6)*.05:exp(-4.*h*h-abs(dx+4.55)*2.)*.55)*light;
  float snow;
  if(district==2.)snow=smoothstep(3.26,3.59,abs(p.y-.88)+.24*n);
  else{
