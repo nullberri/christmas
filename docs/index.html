@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="card-build" content="52522007615f12ac">
+<meta name="card-build" content="78a79f0aff6be568">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#041818">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4268,8 +4268,14 @@ void main(){
  vec2 coverage=mix(joints,vec2(.085),smoothstep(.16,.8,fwidth(p)*vec2(2.31,4.9)));
  float seam=max(coverage.x,coverage.y);
  vec2 uv=gl_FragCoord.xy/resolution;uv.y=1.-uv.y;
- uv+=(vec2(noise(p*23.),n)-vec2(.5,.6))*vec2(.012,.035)+seam*.004;
- vec3 a=texture2D(mirrorMap,uv).rgb;
+ // Ripple the reflection gently and soften it with a short vertical streak.
+ // Strong distortion of the sharp mirror image broke near objects such as
+ // the number plate into jagged shards on the wet paving.
+ uv+=(vec2(noise(p*23.),noise(p*3.7)*.6+n*.4)-vec2(.5,.6))*vec2(.007,.022)+seam*.003;
+ vec2 px=1./resolution;
+ vec3 a=texture2D(mirrorMap,uv).rgb*.3
+  +(texture2D(mirrorMap,uv+vec2(0.,4.*px.y)).rgb+texture2D(mirrorMap,uv-vec2(0.,4.*px.y)).rgb)*.2
+  +(texture2D(mirrorMap,uv+vec2(2.5*px.x,9.*px.y)).rgb+texture2D(mirrorMap,uv-vec2(2.5*px.x,9.*px.y)).rgb)*.15;
  // Each paver keeps its own tone and polish. Blend toward the average
  // where they shrink below a few pixels, like the mortar above.
  vec2 brick=floor(q);
