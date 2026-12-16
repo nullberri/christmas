@@ -264,6 +264,71 @@ const walkers=[
  return {d,side,when,dir,person}
 });
 
+// A separate pivot lets the parcel bag lag slightly behind each step.
+function santaSatchel(torso){
+ const bag=group(torso,-.36,.61,-.14),b=new Batch();
+ const cloth=0x923122,thread=0xf1b760,cord=0xc07932;
+ // y, radius and depth of the gathers at the drawstring.
+ const profile=[[.211,.208,.137],[.193,.206,.137],[.165,.183,.115],[.062,.102,.093],[.019,.129,.095],
+  [-.052,.205,.118],[-.169,.291,.053],[-.305,.337,.026],[-.458,.328,.018],
+  [-.56,.281,.024],[-.639,.18,.048],[-.654,.014,0]];
+ function surface(y,a,pad=0){
+  const i=max(1,profile.findIndex(p=>p[0]<=y));
+  const [y0,r0,f0]=profile[i-1],[y1,r1,f1]=profile[i];
+  const t=clamp((y-y0)/(y1-y0)),fold=mix(f0,f1,t);
+  const r=mix(r0,r1,t)*(1+fold*(cos(9*a+3*y)+.35*sin(5*a-y)))+pad;
+  return [-.085-.047*y+r*cos(a),y+.061*fold*sin(7*a),-.051+.91*r*sin(a)]
+ }
+ const ring=(y,pad)=>Array.from({length:54},(_,i)=>surface(y,i*tau/54,pad));
+ b.loft(cloth,profile.map(([y])=>ring(y)),velour);
+ b.loft(0x601922,[ring(.211,0),ring(.201,-.018),ring(.165,-.021),ring(.066,-.018)],velour);
+ b.round(0x431c1a,-.084,.106,-.05,.098,.021,.087);
+ b.sweep(0x52221b,[[-.07,.056,-.069],[.11,.109,-.098],[.32,.032,-.115],[.45,-.074,-.094]],.041,timber,9);
+ for(const a of [-2.81,-.73]){
+  const seam=profile.slice(4,-1).map(([y])=>surface(y,a,y<-.62?-.028:.003));
+  b.sweep(0x54191c,seam,.011,velour,6,20);
+  const edge=a+(a<-1?.067:-.067);
+  for(let j=0;j<18;j++){
+   const y=-.063-.031*j;
+   b.rod(thread,surface(y,edge,.008),surface(y-.017,edge,.008),.0037,0,5)
+  }
+ }
+ // Embroider a matching snow crystal directly on the curved side panel.
+ const stitch=(u,v)=>surface(v-.34,-1.77+u*3.16,.009);
+ for(let i=0;i<6;i++){
+  const a=i*pi/3;
+  const point=(r,off=0)=>stitch(r*sin(a+off),r*cos(a+off));
+  b.sweep(thread,[point(0),point(.071),point(.128),point(.173)],.009,velour,6,9);
+  for(const side of [-1,1]){
+   b.rod(thread,point(.097),point(.142,.35*side),.007,velour);
+   b.rod(thread,point(.069),point(.044,side*pi/6),.007,velour)
+  }
+  b.egg(gilt,...point(.178),.014,.014,.014,metal);
+  b.egg(thread,...point(.128,pi/6),.009)
+ }
+ b.egg(gilt,...stitch(0,0),.023,.023,.022,metal);
+ // Twisted cord and two weighted tassels fall from the gathered neck.
+ for(const s of [-1,1]){
+  const loop=Array.from({length:81},(_,i)=>{
+   const a=tau*i/80,r=.125+s*.007*sin(18*a);
+   return [-.085+r*cos(a),.046+s*.008*cos(18*a),-.05+.94*r*sin(a)]
+  });
+  b.line(s>0?thread:cord,loop,.011,0,5);
+  const tip=[-.204+s*.044,-.064+s*.024,-.236];
+  b.sweep(thread,[[-.15,.046,-.144],[-.187,.022,-.189],tip],.011,velour);
+  b.egg(gilt,...tip,.023,.022,.023,metal);
+  b.cyl(cord,tip[0],tip[1]-.039,tip[2],.013,.061,.033,velour,9)
+ }
+ for(const s of [-1,1]){
+  const box=group(bag,-.09+s*.029,.263+s*.014,-.05+s*.076);
+  box.rotation.set(-s*.21,s*.27,-s*.13);
+  const parcel=new Batch();
+  present(parcel,0,0,0,.136,s<0?0xc11325:0x116d58,s<0?gilt:0xffe6b4);
+  parcel.done(box)
+ }
+ b.done(bag);
+ torso.userData.bag=bag
+}
 function santaCoat(b,torso){
  const wool=0xfff2d7,coat=0xcc1329,leather=0x351c18;
  const ring=(y,r)=>Array.from({length:28},(_,i)=>[r*cos(tau*i/28),y,r*sin(tau*i/28)]);
@@ -279,19 +344,6 @@ function santaCoat(b,torso){
  for(let i=0;i<24;i++){
   const a=tau*i/24;
   b.egg(wool,.384*cos(a),-.035,.384*sin(a),.052,.072,.052,fleece)
- }
- // Gathered satchel with a cord around the neck and two small parcels.
- b.round(0x8e4421,-.414,.309,-.16,.313,.376,.287,velour);
- b.rod(0xa75626,[-.413,.579,-.16],[-.4,.82,-.19],.078,velour,16,.212);
- b.tor(gilt,-.415,.624,-.17,.157,.029,metal,[pi/2,0,0],20);
- for(let j=0;j<9;j++){
-  const a=j*tau/9;
-  b.rod(0x984a20,[-.41+.078*cos(a),.63,-.17+.078*sin(a)],[-.4+.177*cos(a),.81,-.19+.177*sin(a)],.028,velour,6,.06)
- }
- for(const z of [-.27,-.09]){
-  b.box(z<-.2?red:0x147653,-.412,.847,z,.158,.187,.159);
-  b.box(gilt,-.412,.847,z,.167,.198,.035,metal);
-  b.box(gilt,-.412,.847,z,.037,.198,.169,metal)
  }
  const head=group(torso,0,.835,0),h=new Batch();
  torso.userData.head=head;

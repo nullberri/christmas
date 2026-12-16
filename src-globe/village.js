@@ -8,7 +8,10 @@ function walker(coat,scarf,cap,skin,size=1,style='beanie',parent=villagers){
  root.scale.setScalar(size);
  const boots=0x301c21,pants=0x1c2a40,cream=0xffefd4;
  const b=new Batch();
- if(style==='santa')santaCoat(b,torso);
+ if(santa){
+  santaCoat(b,torso);
+  santaSatchel(torso)
+ }
  else{
   // Give the figures different coat lengths, hair and accessories.
   const hem=piping?-.12:-.055;
@@ -107,6 +110,9 @@ function stroll(person,x,z,phase,dir=1,stride=1){
  const swing=.29*stride*sin(phase);
  hips.position.y=.815*cos(swing);
  torso.rotation.z=-.045+.019*cos(phase*2);
+ if(person.style==='santa'){
+  torso.userData.bag.rotation.set(.064*stride*sin(phase-.47),0,.048*stride*cos(phase*2-.73))
+ }
  for(let {leg,knee,arm,side} of limbs){
   const lift=max(0,side*cos(phase))*stride;
   leg.rotation.z=side*swing+.37*lift;
