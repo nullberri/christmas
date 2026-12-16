@@ -274,8 +274,8 @@ function photo(t,elapsed){
   // Start the crane move at the exact end of the garage camera path.
   const a=q(globePullback,33.3);
   fov=mix(54,50,a);
-  eye.position.copy(parkedEye).lerp(V(0,7.3,53.8-2.45-globeShift),a);
-  look.copy(parkedLook).lerp(V(0,6.254,-2.45-globeShift),a)
+  eye.position.copy(parkedEye).lerp(V(-globeSlide,7.3,53.8-2.45-globeShift),a);
+  look.copy(parkedLook).lerp(V(-globeSlide,6.254,-2.45-globeShift),a)
  }
  setLens(fov);
  const zoom=q(globePullback,33.3);
@@ -332,14 +332,14 @@ function photo(t,elapsed){
 }
 // Move the camera and the parked models together. This preserves their
 // screen coordinates, including any drag, as the garage becomes the globe.
-// Through the dissolve the three vehicles also slide right, so they end up
-// centered on the house inside the globe.
+// The parked row sits left of the globe's house, so the camera and the
+// vehicles also move right together. The vehicles keep their place on
+// screen and land centered in the globe.
 const globeSlide=1.5;
-function enterGlobe(slide=1){
- for(const p of [eye.position,look,dome.position,vehicle.position,parkedSleigh.position,x3.position,uni.focus.value])p.z+=globeShift;
- for(const p of [vehicle.position,parkedSleigh.position,x3.position,uni.focus.value])p.x+=globeSlide*slide;
+function enterGlobe(){
+ for(const p of [eye.position,look,dome.position,vehicle.position,parkedSleigh.position,x3.position,uni.focus.value]){p.z+=globeShift;p.x+=globeSlide}
  const u=streetMat.uniforms;
- u.suvPose.value.x+=globeSlide*slide;u.suvPose.value.y+=globeShift;u.sledX.value+=globeSlide*slide;
+ u.suvPose.value.x+=globeSlide;u.suvPose.value.y+=globeShift;u.sledX.value+=globeSlide;
  eye.updateMatrixWorld();
  district.visible=crossRoad.visible=false;
  inside.visible=globe.visible=true;
@@ -388,7 +388,7 @@ function paint(t,elapsed=t){
  if(blend>0&&blend<1){
   garageView.setSize(buffer.width,buffer.height);
   renderWorld(garageView,true);
-  enterGlobe(blend);
+  enterGlobe();
   renderWorld(buffer,true);
   // Preserve the incoming depth buffer for the tires, runners and snow.
   renderer.autoClear=false;

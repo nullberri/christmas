@@ -68,7 +68,7 @@ function aimAt(target,fov){
 function santaIntro(t){
  photo(39,filmEnd);enterGlobe();
  const dim=step(t,0,1.16),zoom=step(t,.48,2.38);
- eye.position.lerp(V(-7.42,3.14,6.87),zoom);
+ eye.position.lerp(V(-7.42+globeSlide,3.14,6.87),zoom);
  aimAt(look.clone().lerp(V(parkedSleigh.position.x,1.19,.88),zoom),50);
  renderWorld(buffer);
  renderer.autoClear=false;
