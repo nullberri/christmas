@@ -82,6 +82,7 @@ flight.visible=false;
 
 // A separate sky for the open sleigh. Sample by direction so stars and the
 // moon stay put as the camera pitches over the train and banks into town.
+const moonMap=new T.Texture(new Image());
 const polarSky=mesh(flight,dome.geometry,shader(`
  varying vec3 ray;
  void main(){
@@ -92,7 +93,7 @@ const polarSky=mesh(flight,dome.geometry,shader(`
   gl_Position=clip.xyww;
  }`,`
  varying vec3 ray;
- uniform sampler2D grain;
+ uniform sampler2D grain,moonMap;
  uniform float rideTime;
  vec3 stars(vec2 p,float scale){
   vec2 uv=p*scale;
@@ -124,18 +125,23 @@ const polarSky=mesh(flight,dome.geometry,shader(`
    vec3 tint=mix(vec3(.009,.24,.144),vec3(.083,.048,.228),smoothstep(.004,.21,h)+layer*.13);
    sky+=tint*glow*bands*(.67-.39*layer)*(.66+.34*sin(4.*u+.58*t));
   }
-  vec2 moon=(uv-vec2(-.753,.322))*vec2(cos(uv.y),1.)/.052;
-  float r=length(moon);
-  sky+=vec3(.138,.18,.29)*exp(-r*.46)+vec3(.31,.24,.14)*exp(-abs(r-1.)*3.2);
-  if(r<1.04){
-   vec3 dust=textureLod(grain,moon*.051,0.).rgb;
-   float seas=textureLod(grain,moon*.013+.32,0.).g;
-   float relief=.59+.35*smoothstep(.22,.61,seas+.34*dust.r)+.16*dust.b+.17*dot(moon,vec2(-.7,.62));
-   vec3 pearl=mix(vec3(1.28,1.04,.69),vec3(.54,.69,.85),smoothstep(.35,1.,r));
-   sky=mix(sky,pearl*relief,1.-smoothstep(.978,1.018,r));
+  // Project the baked lunar disc onto its own tangent plane. Keep the
+  // halo in the sky so it passes behind the rooftops with the moon.
+  vec3 center=vec3(-cos(.753)*cos(.322),sin(.322),-sin(.753)*cos(.322));
+  vec3 east=normalize(cross(center,vec3(0.,1.,0.)));
+  vec2 moon=vec2(dot(d,east),dot(d,cross(east,center)))/.052;
+  float r=length(d-center)/.052;
+  float edge=max(.006,fwidth(r));
+  float lod=log2(float(textureSize(moonMap,0).x)*length(dFdy(moon))/2.08);
+  sky+=vec3(.098,.157,.29)*exp(-r*.48)+vec3(.48,.34,.17)*exp(-abs(r-1.)*4.2);
+  if(r<1.06){
+   float dust=textureLod(moonMap,.5+moon/2.08,lod).r;
+   vec3 light=mix(vec3(.073,.114,.19),vec3(2.06,1.72,1.14),dust*dust*dust);
+   light+=vec3(.17,.15,.12)*smoothstep(.87,1.,r);
+   sky=mix(sky,light,1.-smoothstep(1.-edge,1.+edge,r));
   }
   gl_FragColor=vec4(sky,1.);
- }`,{grain:{value:grain},rideTime:{value:0}},{side:T.BackSide,depthWrite:false}));
+ }`,{grain:{value:grain},moonMap:{value:moonMap},rideTime:{value:0}},{side:T.BackSide,depthWrite:false}));
 // Draw after opaque scenery so hidden sky pixels skip the fragment shader.
 polarSky.renderOrder=10;
 polarSky.frustumCulled=false;
