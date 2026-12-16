@@ -472,7 +472,30 @@ function trot(phase,stride,glance){
  fitHarnessLink(rein,anchor(leadHand,V(.06,-.546,0)),anchor(buck,V(.12,.18,-.071)))
 }
 function santaDistance(t){return 45.8-.83*(t-26)}
+// Boot prints press into the sidewalk only where Santa has already walked.
+const bootPrints=(()=>{
+ const b=new Batch(),marks=[];
+ for(let i=0;i<30;i++){
+  const d=45.4+i*.47,side=i%2?1:-1,p=pathAt(d,3.78);
+  const x=p.x+side*.1*sin(p.angle),z=p.z+side*.1*cos(p.angle);
+  b.spill(x,.168,z,.11,.065,-.85,p.angle);
+  b.spill(x+.03*cos(p.angle),.169,z-.03*sin(p.angle),.07,.045,-.5,p.angle);
+  marks.push(d)
+ }
+ const mesh=b.patches.done(streets,spillMat),lit=mesh.geometry.attributes.lit;
+ const base=Float32Array.from(lit.array);lit.array.fill(0);
+ return {marks,lit,base}
+})();
+function pressPrints(t){
+ const {marks,lit,base}=bootPrints,here=santaDistance(t);
+ for(let i=0;i<marks.length;i++){
+  const k=step(marks[i]-here,.25,.6);
+  for(let j=i*8;j<i*8+8;j++)lit.array[j]=base[j]*k
+ }
+ lit.needsUpdate=true
+}
 function santaWalk(t){
+ pressPrints(t);
  const d=santaDistance(t),phase=(t-26)*5.55;
  const p=pathAt(d,3.78),wave=step(t,24.15,24.95)*(1-step(t,26.68,27.34));
  stroll(santa,p.x,p.z,phase,1,.76);

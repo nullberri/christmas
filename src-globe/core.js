@@ -15,6 +15,23 @@ const fogGL=`
 uniform float end;
 vec3 haze(vec3 col,vec3 p){float d=distance(cameraPosition,p);return mix(col,vec3(.014,.060,.075),min(.99,1.-exp(-.00125*max(0.,d-7.)*max(0.,d-7.)))*(1.-end));}
 `;
+// Shared by the sidewalk drifts and the open snowfields of the street.
+// Random facets flash where they mirror the moon toward the camera and
+// fade out before they shrink below a pixel.
+const snowGL=`
+float hash1(vec2 p){vec3 h=fract(vec3(p.xyx)*.1031);h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);}
+float vnoise(vec2 p){vec2 i=floor(p);vec2 t=smoothstep(0.,1.,fract(p));return mix(mix(hash1(i),hash1(i+vec2(1,0)),t.x),mix(hash1(i+vec2(0,1)),hash1(i+1.),t.x),t.y);}
+vec3 sparkle(vec2 uv,vec3 view,float up){
+ vec2 g=uv*36.,cell=floor(g);
+ float h=hash1(cell);
+ vec3 facet=normalize(vec3(hash1(cell+1.7)-.5,1.1,hash1(cell+3.1)-.5));
+ float mirror=max(0.,dot(reflect(-view,facet),normalize(vec3(-.49,.85,.39))));
+ float spot=smoothstep(.32,.04,length(fract(g)-.5-.3*(vec2(hash1(cell+5.),hash1(cell+9.))-.5)));
+ float size=max(fwidth(g).x,fwidth(g).y);
+ float lit=step(.86,h)*spot*(pow(mirror,9.)*2.4+.9*step(.975,h))*(1.-smoothstep(.22,.6,size));
+ return vec3(.86,.93,1.)*lit*up;
+}
+`;
 // Negative lit values select finishes, positive values are emissive.
 // Keep the surface texture attached to the miniature when the camera moves.
 const metal=-1,enamel=-2,timber=-3,powderSnow=-4,velour=-5,masonry=-6,siding=-7,brick=-8,cityWindows=-9;
@@ -68,7 +85,7 @@ const solid=shader(`
  `varying vec3 P,N,K,L; varying float E;
  uniform float warm,time,district;
  uniform sampler2D grain,woolMap,towers;
- `+fogGL+`
+ `+fogGL+snowGL+`
  // Cool skylight above and warm reflected lights below the horizon.
  vec3 studio(vec3 r){
   float y=r.y+.13*r.x;
@@ -115,9 +132,15 @@ const solid=shader(`
    float drift=texture2D(grain,uv*.008).r;
    vec2 crystals=texture2D(grain,uv*.41).gb;
    float dust=smoothstep(.83,.98,crystals.x)*max(0.,crystals.y-.5);
-   color=K*(vec3(.104,.162,.267)+vec3(.18,.211,.285)*moon+lamp*.29);
-   color*=.83+.2*drift+.13*crystals.x;
+   // Soft wind-packed ripples catch the moon on one side of each rise.
+   vec2 q=uv*2.1;
+   float ripple=vnoise(q)+.45*vnoise(q*2.6+7.3);
+   vec2 slope=vec2(vnoise(q+vec2(.1,0.))-vnoise(q-vec2(.1,0.)),vnoise(q+vec2(0.,.1))-vnoise(q-vec2(0.,.1)));
+   float lean=dot(slope,vec2(-.78,.62))*2.2*up;
+   color=K*(vec3(.104,.162,.267)+vec3(.18,.211,.285)*moon*(1.+lean)+lamp*.29);
+   color*=.82+.2*drift+.13*crystals.x+.06*ripple;
    color+=dust*vec3(.67,.81,1.)*(up+.16);
+   color+=sparkle(uv,v,up);
    color+=vec3(.024,.053,.078)*rim;
    if(P.y<.32)color*=.61+.39*smoothstep(-.08,.29,P.y);
   }else if(E>-5.5){
@@ -296,11 +319,11 @@ class Batch{
  }
  line(col,points,r,e=0,n=6){for(let i=1;i<points.length;i++)this.rod(col,points[i-1],points[i],r,e,n)}
  tor(col,x,y,z,r,t,e=0,rot=null,n=36){let geo=cached('t'+[r,t,n],()=>new T.TorusGeometry(r,t,6,n));this.put(geo,col,x,y,z,1,1,1,rot,e)}
- spill(x,y,z,w,d,strength){
+ spill(x,y,z,w,d,strength,angle=0){
   const layers=this.patches??=new Batch();
-  const i=layers.e.length;
+  const i=layers.e.length,c=cos(angle),s=sin(angle);
   for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]){
-   layers.p.push(x+u*w,y,z+v*d);layers.n.push(0,1,0);
+   layers.p.push(x+u*w*c+v*d*s,y,z-u*w*s+v*d*c);layers.n.push(0,1,0);
    layers.k.push(u,v,0);layers.e.push(strength)
   }
   layers.index.push(i,i+1,i+2,i,i+2,i+3)

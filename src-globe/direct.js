@@ -1,5 +1,6 @@
 const streetMat=shader(vp,`
  varying vec3 P;uniform sampler2D mirrorMap,routeMask;uniform mat3 routeUV;uniform vec2 resolution,forward;uniform vec3 focus;uniform float end,light,district;
+ `+snowGL+`
  float hash(vec2 p){vec3 h=fract(vec3(p.xyx)*.1031);h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);}
  float noise(vec2 p){vec2 i=floor(p);vec2 t=smoothstep(0.,1.,fract(p));return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+1.),t.x),t.y);}
  void main(){
@@ -50,7 +51,10 @@ const streetMat=shader(vp,`
   vec3 paint=mask.g*vec3(.85,.46,.066)+mask.b*vec3(.54,.62,.68);
   col=col*(1.-.3*(mask.g+mask.b))+paint*contact*(.39+.29*n+.54*beam*light)*(1.-.38*seam);
  }
- col=mix(col,vec3(.113,.156,.218)*(.83+.096*n+.15*noise(p))*(.44+.56*smoothstep(0.,1.,1.-.2*(p.y-3.))),snow);
+ float ripple=vnoise(p*2.1)+.45*vnoise(p*5.46+7.3);
+ vec3 field=vec3(.113,.156,.218)*(.8+.096*n+.15*noise(p)+.065*ripple)*(.44+.56*smoothstep(0.,1.,1.-.2*(p.y-3.)));
+ field+=sparkle(p,normalize(cameraPosition-P),1.)*(1.-end);
+ col=mix(col,field,snow);
  if(district==1.||district==2.){
   vec2 sled=p-vec2(-1.7,district==1.?-25.:.88);
   col*=.21+.79*smoothstep(.53,1.2,length(sled*vec2(.89,.45)));
