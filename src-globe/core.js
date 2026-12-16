@@ -381,15 +381,17 @@ function glints(p,ls){
  for(let [x,y,z,r,col,a] of ls){pos.push(x,y,z);size.push(r);colors.push(...C(col).toArray());lum.push(a)}
  for(let [k,v,n] of [['position',pos,3],['radius',size,1],['tint',colors,3],['lum',lum,1]])geo.setAttribute(k,new T.Float32BufferAttribute(v,n));
  const mat=shader(`
- attribute float radius,lum;attribute vec3 tint; varying vec3 col;uniform float time,height,end,warm;
+ attribute float radius,lum;attribute vec3 tint; varying vec3 col;varying float flare;uniform float time,height,end,warm;
  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);
+ flare=smoothstep(1.3,2.6,lum);
  float tw=.82+.18*sin(3.8*time+position.x*77.+position.y*18.);
  float fall=mix(exp(-.04*max(0.,-mv.z-9.)),1.,end);
  col=tint*lum*tw*fall*warm;
  gl_PointSize=clamp(radius*height*projectionMatrix[1][1]*5./max(.1,-mv.z),3.,220.);
  gl_Position=projectionMatrix*mv;
- }`,`varying vec3 col;void main(){vec2 xy=gl_PointCoord-.5;float r=length(xy)*2.;
- float q=.35*pow(max(0.,1.-r),3.)+4.2*exp(-150.*r*r)+.047*exp(-45.*min(abs(xy.x),abs(xy.y)))*max(0.,1.-r);
+ }`,`varying vec3 col;varying float flare;void main(){vec2 xy=gl_PointCoord-.5;float r=length(xy)*2.;
+ // Brighter lanterns throw a fine four-point star through the lens.
+ float q=.35*pow(max(0.,1.-r),3.)+4.2*exp(-150.*r*r)+(.047+.2*flare)*exp(-(45.+40.*flare)*min(abs(xy.x),abs(xy.y)))*pow(max(0.,1.-r),1.6);
  gl_FragColor=vec4(col*q,1.);}`,{},{transparent:true,blending:T.AdditiveBlending,depthWrite:false});
  let a=new T.Points(geo,mat);a.renderOrder=3;p.add(a);return a
 }
