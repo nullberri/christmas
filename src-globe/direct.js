@@ -297,6 +297,12 @@ function photo(t,elapsed){
  vehicle.rotation.y=pose.angle;
  approach.visible=!inDistrict;cornerHouse.visible=t<9;
  crossRoad.visible=district.visible=inDistrict&&!finale;
+ // Keep the skyline in the same street frame on both sides of the handoff.
+ // It can come into view naturally as the camera rises toward Molino.
+ molinoSkyline.visible=!finale&&(inDistrict||!santaStory);
+ molinoSkyline.rotation.y=inDistrict?0:-streetYaw;
+ if(inDistrict)molinoSkyline.position.set(0,0,0);
+ else molinoSkyline.position.copy(streetOffset).negate().applyAxisAngle(upAxis,-streetYaw);
  animateX3(elapsed,district.visible||finale);
  // The camera rises through the high light strand while the Prius waits at
  // Molino. The strand is out of shot from 18.5 s on, so hide it meanwhile.
@@ -344,7 +350,7 @@ function enterGlobe(){
  const u=streetMat.uniforms;
  u.suvPose.value.x+=globeSlide;u.suvPose.value.y+=globeShift;u.sledX.value+=globeSlide;
  eye.updateMatrixWorld();
- district.visible=crossRoad.visible=false;
+ district.visible=crossRoad.visible=molinoSkyline.visible=false;
  inside.visible=globe.visible=true;
  uni.district.value=2;uni.end.value=1
 }

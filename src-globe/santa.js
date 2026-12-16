@@ -354,7 +354,9 @@ farBlock.position.copy(streetOffset).negate().applyAxisAngle(upAxis,-streetYaw);
 const northSkyline=group(farBlock,-42,0,-6);
 northSkyline.rotation.y=pi;
 skyline(northSkyline);
-const beyondGarage=group(crossRoad,-12,0,0);
+const molinoSkyline=group(scene);
+molinoSkyline.visible=false;
+const beyondGarage=group(molinoSkyline,-12,0,0);
 beyondGarage.rotation.y=pi;
 skyline(beyondGarage);
 // Half-second marks from 2.25s. Once clear of the cottages the sleigh
