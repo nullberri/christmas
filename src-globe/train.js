@@ -166,28 +166,43 @@ const christmasTrain=(()=>{
  car.done(coach);
  const cars=[coach,coach.clone(),coach.clone()];
  line.add(...cars);
- // Each puff drifts up from its own release point, even when scrubbing.
+ // Billboards keep the edge of a plume in view after its centre leaves
+ // the frame. Each puff has its own billowing outline and warm underside.
  const steam=shader(`
-  uniform float height;
-  attribute float size,opacity;
-  varying float alpha;
+  attribute vec3 origin;
+  attribute float size,age;
+  varying vec2 st;
+  varying float alpha,life,seed;
   void main(){
-   vec4 center=modelViewMatrix*vec4(position,1.);
-   gl_PointSize=size*height*projectionMatrix[1][1]/max(.1,-center.z);
-   alpha=opacity*smoothstep(1.,10.,-center.z);
+   vec4 center=modelViewMatrix*vec4(origin,1.);
+   st=position.xy;
+   life=age;
+   seed=float(gl_InstanceID);
+   center.xy+=st*size;
+   alpha=smoothstep(1.8,8.,-center.z)*smoothstep(0.,.018,age)*(1.-smoothstep(.21,1.,age));
    gl_Position=projectionMatrix*center;
   }`,`
-  varying float alpha;
+  uniform sampler2D grain;
+  varying vec2 st;
+  varying float alpha,life,seed;
   void main(){
-   vec2 st=gl_PointCoord*2.-1.;
-   float r=dot(st,st);
-   gl_FragColor=vec4(mix(vec3(.48,.59,.74),vec3(1.,.89,.71),.5-st.y),alpha*(1.-smoothstep(.01,1.,r)));
-  }`,{},{transparent:true,depthWrite:false});
- const count=22,cloud=new T.BufferGeometry(),p=V();
- for(const [name,n] of [['position',3],['size',1],['opacity',1]]){
-  cloud.setAttribute(name,new T.BufferAttribute(new Float32Array(n*count),n).setUsage(T.DynamicDrawUsage))
+   vec2 uv=st*.012+vec2(seed*.19,life*.021);
+   float eddy=texture2D(grain,uv).r*.54+texture2D(grain,uv*2.9).g*.32+texture2D(grain,uv*7.).b*.14;
+   float radius=length(st)+.63*(eddy-.5);
+   float density=(1.-smoothstep(.09,.89,radius))*(1.-smoothstep(.82,1.,length(st)));
+   vec3 light=mix(vec3(.33,.42,.6),vec3(.89,.76,.55),smoothstep(-.63,.72,st.y+.24));
+   light+=vec3(.51,.22,.048)*exp(-life*11.);
+   gl_FragColor=vec4(light*(.69+eddy*.53),alpha*.49*density);
+  }`,{grain:{value:grain}},{transparent:true,depthWrite:false});
+ const count=30,cloud=new T.InstancedBufferGeometry(),p=V();
+ const quad=new T.PlaneGeometry(2,2);
+ cloud.setAttribute('position',quad.attributes.position);
+ cloud.setIndex(quad.index);
+ cloud.instanceCount=count;
+ for(const [name,n] of [['origin',3],['size',1],['age',1]]){
+  cloud.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(n*count),n).setUsage(T.DynamicDrawUsage))
  }
- const puffs=new T.Points(cloud,steam);
+ const puffs=new T.Mesh(cloud,steam);
  puffs.frustumCulled=false;
  line.add(puffs);
  return t=>{
@@ -197,16 +212,16 @@ const christmasTrain=(()=>{
   const spin=-s/wheelRadius;
   for(const wheel of drivers)wheel.rotation.z=spin;
   linkage.position.set(.32*cos(spin),wheelRadius+.32*sin(spin),0);
-  const {position,size,opacity}=cloud.attributes;
+  const {origin,size,age}=cloud.attributes;
   for(let i=0;i<count;i++){
-   const age=mod(t*5-i,count)/count;
-   onTrack(p,s+2.58-age*21);
+   const u=mod(t*7-i,count)/count;
+   onTrack(p,s+2.58-u*21);
    // A crosswind carries the plume clear of the tunnel as it rises.
-   position.setXYZ(i,p.x,p.y+4.98+8.4*age+.57*sin(i*7)*age,p.z+age*(-10.5+sin(i*5)));
-   size.setX(i,(.43+age*2.75)*(.98+.24*sin(i*2.3)));
-   opacity.setX(i,.68*step(age,0,.032)*(1-step(age,.36,1)))
+   origin.setXYZ(i,p.x,p.y+4.98+8.4*u+.92*sin(i*7)*u,p.z+u*(-10.5+1.48*sin(i*5)));
+   size.setX(i,(.62+u*3.5)*(.99+.23*sin(i*2.3)));
+   age.setX(i,u)
   }
-  position.needsUpdate=size.needsUpdate=opacity.needsUpdate=true;
+  origin.needsUpdate=size.needsUpdate=age.needsUpdate=true;
   return engine.position
  }
 })();
