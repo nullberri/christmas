@@ -33,7 +33,16 @@ const streetMat=shader(vp,`
   // Dry concrete under cover. Diffuse pools follow the overhead fixtures.
   float pool=(.5+.5*cos((p.x+2.)*1.257))*(.5+.5*cos((p.y+16.8)*1.396));
   float grain=.79+.17*n+.18*noise(.83*p)+.08*noise(.31*p);
-  col=(vec3(.083,.093,.105)+vec3(.041,.036,.026)*pool)*grain*(1.-.24*joint);
+  // Each pour cured a little differently. Oil drips sit mid-bay, tyres
+  // scuff along the aisle and the tubes catch faintly in the sealed floor.
+  vec2 pour=floor((p+vec2(0.,1.))/3.4);
+  float cure=.9+.2*hash(pour);
+  float stain=smoothstep(.58,.82,noise(p*.85+3.1)+.32*noise(p*3.9))*(.55+.45*noise(p*9.));
+  float scuff=smoothstep(.45,.9,noise(vec2(p.x*5.2,p.y*.32)))*(.5+.5*noise(p*.6));
+  float fleck=step(.97,hash(floor(p*61.)))*(1.-smoothstep(.3,.8,fwidth(p.x)*61.));
+  col=(vec3(.083,.093,.105)*cure+vec3(.06,.05,.034)*pool*pool)*grain*(1.-.24*joint);
+  col*=1.-.38*stain-.16*scuff;
+  col+=vec3(.016,.017,.018)*fleck+a*.042*(1.-joint)*(1.-.6*stain);
   col*=.36+.64*smoothstep(0.,1.4,min(p.y+28.6,6.-p.x));
   col*=.29+.71*smoothstep(.57,1.21,length((p-vec2(-5.1,-25.))*vec2(.81,.4)));
  }
