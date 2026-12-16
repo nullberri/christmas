@@ -249,7 +249,10 @@ function cottage(b,x,z,w,h,tone,hero=false,style=0){
  ][style];
  for(let side of [-1,1]){
   windowBay(b,x+side*w*.306,h*.252+.144,z,w*(hero?.242:.221),h*.344,hero,rooms[side<0?0:1]);
-  windowBay(b,x+side*w*.259,h*.75,z,w*.194,h*.29,hero,rooms[side<0?2:3])
+  windowBay(b,x+side*w*.259,h*.75,z,w*.194,h*.29,hero,rooms[side<0?2:3]);
+  // Lamplit rooms warm the siding around their frames.
+  b.wash(x+side*w*.306,h*.252+.144,z+.012,w*.26,h*.3,.15);
+  b.wash(x+side*w*.259,h*.75,z+.012,w*.23,h*.26,.12)
  }
  if(!hero){
   for(const s of [-1,1]){

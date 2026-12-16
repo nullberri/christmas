@@ -343,6 +343,16 @@ class Batch{
   }
   layers.index.push(i,i+1,i+2,i,i+2,i+3)
  }
+ // The same falloff stood upright: warm light bleeding onto a wall.
+ wash(x,y,z,w,h,strength){
+  const layers=this.patches??=new Batch();
+  const i=layers.e.length;
+  for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]){
+   layers.p.push(x+u*w,y+v*h,z);layers.n.push(0,0,1);
+   layers.k.push(u,v,0);layers.e.push(strength)
+  }
+  layers.index.push(i,i+2,i+1,i,i+3,i+2)
+ }
  bulb(x,y,z,r=.045,col=0xffbf60,b=1){this.lamps.push([x+this.ox,y+this.oy,z+this.oz,r,col,b])}
  done(parent,mat=solid){
   const geom=new T.BufferGeometry();
