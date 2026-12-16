@@ -133,6 +133,11 @@ function flurry(count,kind){
  x.x+=.42*sin(1.04*time+p.x*83.)+.39*sin(u*6.+p.z*77.);
  if(kind>0.)x=vec3((p.x-.5)*98.,(p.y-.39)*87.,-16.-p.z*30.);
  vec4 pos=viewMatrix*vec4(x,1.);
+ // A few large, defocused flakes drift just in front of the lens.
+ float fall=fract(p.y-time*(.035+.03*fract(p.z*31.)));
+ if(kind>1.5){
+  pos=vec4((p.x-.5)*(1.1+.7*p.z)+.25*sin(time*.6+p.z*40.),(.7+.5*p.z)*(1.-2.*fall),-1.3-p.z*2.6,1.);
+ }
  float d=length(x-vec3(0.,4.25,-2.45));
  phase=fract(p.z*64.);
  float a=district==2.?end*(1.-smoothstep(8.4,9.3,d)):1.;
@@ -144,15 +149,21 @@ function flurry(count,kind){
   if(x.z< -28.6)size=2.6;
  }
  if(kind>0.)opacity=end*.084*(.3+.7*phase);
- gl_PointSize=kind>0.?max(2.,height*phase*.086):clamp(size*height*(.006+.028*phase)/max(.1,-pos.z),1.,18.);
+ if(kind>1.5){
+  bool covered=district==1.&&focus.x> -9.5&&focus.z< -8.&&focus.z> -28.6;
+  opacity=(covered||district==2.)?0.:.2*(.35+.65*phase)*smoothstep(0.,.15,fall)*(1.-smoothstep(.85,1.,fall));
+ }
+ gl_PointSize=kind>1.5?clamp(height*(.018+.02*phase)/-pos.z,6.,120.):kind>0.?max(2.,height*phase*.086):clamp(size*height*(.006+.028*phase)/max(.1,-pos.z),1.,18.);
  gl_Position=projectionMatrix*pos;
  }`,`varying float opacity,phase;uniform float kind;
  void main(){float d=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.1,1.,d));
- vec3 col=vec3(.99,.96,.85);if(kind>0.){a=.71*(1.-smoothstep(.42,1.,d));col=mix(vec3(.38,.07,.01),vec3(.98,.56,.08),phase);}
+ vec3 col=vec3(.99,.96,.85);
+ if(kind>1.5){a=exp(-d*d*2.6)*(1.-smoothstep(.8,1.,d))*(.75+.25*smoothstep(.55,.9,d));col=vec3(.86,.92,1.);}
+ else if(kind>0.){a=.71*(1.-smoothstep(.42,1.,d));col=mix(vec3(.38,.07,.01),vec3(.98,.56,.08),phase);}
  gl_FragColor=vec4(col*opacity*a,1.);}`,{kind:{value:kind}},{blending:T.AdditiveBlending,transparent:true,depthWrite:false});
  let pts=new T.Points(geo,mat);pts.frustumCulled=false;scene.add(pts);return pts
 }
-const flakes=flurry(2920,0),farDust=flurry(214,1);
+const flakes=flurry(2920,0),farDust=flurry(214,1),nearFlakes=flurry(34,2);
 const origin=V(0,4.25,-2.45),look=V();
 let yaw=0,desiredYaw=0,drag=null;
 const touches=new Map();
@@ -338,9 +349,9 @@ function renderWorld(target,backgroundOnly=false){
  const weight=uni.height.value;
  mirror.copy(eye);mirror.position.y*=-1;mirror.lookAt(look.x,-look.y,look.z);
  farDust.visible=false;
- road.visible=globe.visible=flakes.visible=false;uni.height.value=weight*.5;
+ road.visible=globe.visible=flakes.visible=nearFlakes.visible=false;uni.height.value=weight*.5;
  renderer.setRenderTarget(refRT);renderer.render(scene,mirror);
- road.visible=flakes.visible=true;farDust.visible=globe.visible=uni.end.value>.01;uni.height.value=weight;
+ road.visible=flakes.visible=nearFlakes.visible=true;farDust.visible=globe.visible=uni.end.value>.01;uni.height.value=weight;
  if(backgroundOnly){
   vehicle.visible=parkedSleigh.visible=false;
   if(globe.visible)glass.visible=flakes.visible=false
