@@ -2,7 +2,8 @@
 const santaDuration=22;
 const santaCues=[
  [0,'The globe fades away, leaving Santa’s sleigh.'],
- [2.25,'Over the antlers of his four reindeer, Santa spots the Prius on Mateo Street.'],
+ [2.25,'Santa skims over a Christmas train with his four reindeer.'],
+ [5.6,'Santa leans over the right rail to watch the Prius turn below.'],
  [8.6,'Santa lands on Molino Street outside the garage, well ahead of the Prius.'],
  [12,'Santa locks his parked sleigh. The lights blink twice.'],
  [14,'Santa and Rudolph head for the garage exit.'],
@@ -114,14 +115,20 @@ flight.visible=false;
  // Foreground brass rim, reins and fur cuffs in Santa's field of view.
  const hands=new Batch();
  hands.box(0x760c1a,0,-.497,-.673,1.45,.15,.089,enamel);
- hands.rod(gilt,[-.73,-.411,-.66],[.73,-.411,-.66],.017,metal,16);
+ hands.rod(gilt,[-.73,-.411,-.66],[.687,-.411,-.66],.017,metal,16);
+ // The right gunwale continues past Santa as he leans over it.
+ hands.box(0x760c1a,.687,-.497,.31,.089,.15,1.95,enamel);
+ hands.box(0x4c0d1a,0,-.579,.31,1.4,.038,1.95,velour);
+ hands.rod(gilt,[.687,-.411,-.66],[.687,-.411,1.28],.017,metal,16);
+ hands.egg(gilt,.687,-.411,-.66,.034);
+ for(let i=0;i<30;i++)hands.bulb(.638,-.448,-.58+i*.062,.007,0xffba53,1.21);
  for(let j=-6;j<=6;j++){
   hands.egg(gilt,j*.052,-.448,-.624,.006,.006,.006,metal);
   hands.bulb(j*.052,-.448,-.618,.007,0xffba53,1.21)
  }
  // Mittens face the viewer, with stitched stars and a sheepskin cuff.
  for(const s of [-1,1]){
-  hands.rod(0xbb102b,[s*.19,-.451,-.368],[s*.138,-.337,-.474],.068,velour,16,.059);
+  hands.sweep(0xbb102b,[[s*.197,-.51,-.058],[s*.19,-.451,-.368],[s*.138,-.337,-.474]],.087,velour,16,12,.059);
   const mitten=[.61,0,s*.169];
   hands.round(0xa51227,s*.126,-.282,-.514,.055,.082,.056,velour,mitten);
   hands.round(0xc61a2b,s*.083,-.26,-.525,.031,.05,.036,velour,[.64,0,-s*.42]);
@@ -163,7 +170,10 @@ const roofs=group(flight);
    lampPost(trims,x,5.44);
    conifer(trims,x+2.88,6.75,3.7+rand()*1.7,i%2===0);
    trims.done(roofs);trims=new Batch();
-   const back=h.clone();back.position.set(x+1.3,0,-13);roofs.add(back)
+   // Leave room for the inside pavement at the bend.
+   if(x>-16){
+    const back=h.clone();back.position.set(x+1.3,0,-13);roofs.add(back)
+   }
   }
  }
  trims.box(snowWhite,20,.05,8.1,52,.22,6.6);
@@ -197,34 +207,152 @@ function skyline(parent){
   b.done(parent)
  }
 }
-skyline(roofs);
+// Keep the towers behind the entire street now visible past the fork.
+skyline(group(roofs,-40,0,0));
+// Line the far side of Molino in its own street coordinates.
+const farBlock=group(roofs);
+farBlock.rotation.y=-streetYaw;
+farBlock.position.copy(streetOffset).negate().applyAxisAngle(upAxis,-streetYaw);
+const northSkyline=group(farBlock,-42,0,-6);
+northSkyline.rotation.y=pi;
+skyline(northSkyline);
 const beyondGarage=group(crossRoad,-12,0,0);
 beyondGarage.rotation.y=pi;
 skyline(beyondGarage);
-// The Prius is still approaching Lagree on Mateo. Stay above the roofs
-// and bank away before cutting to the other side of the block.
+// Half-second marks from 2.25s. Once clear of the cottages the sleigh
+// flies level along Mateo. Only Santa's head follows the car below.
+const flyoverPath=new T.CatmullRomCurve3([
+ V(30,9.1,11.85),V(24.8,9.39,12.41),V(19.6,10.82,14.56),
+ V(14.4,12.62,17.63),V(9.1,13.38,19.13),V(3.4,15.05,17.2),
+ V(-2.35,16.15,13.6),V(-7.8,16.25,9.55),V(-12.8,16.25,6.67),
+ V(-17.4,16.25,5.53),V(-21.6,16.25,5.4),V(-25.7,16.25,5.4),
+ V(-29.8,16.25,5.4),V(-33.9,16.25,5.4)
+],false,'catmullrom');
 function mateoFlyover(t){
  const u=t-2.25;
- photo(t,t);
- sleigh.visible=false;cornerHouse.visible=false;animateDrive(9,0,false);
- uni.district.value=3;
- const x=43-6.5*u,y=15.25+.31*sin(u*1.57),z=.46+.57*sin(u*.93);
- eye.position.set(x,y+2.16,z);
- const gaze=step(t,2.52,5.65)*(1-step(t,6.2,8.52));
- const bank=step(t,6.8,8.6);
- const dip=mix(.26+.12*bank,1.15,gaze);
- aimAt(V(x-12*cos(dip),eye.position.y-12*sin(dip),z-.5*gaze-7*bank),75);
- eye.rotateZ(.058*sin(u*1.48)-.15*sin(pi*bank));eye.updateMatrixWorld();
- cockpit.position.copy(eye.position);cockpit.quaternion.copy(eye.quaternion);
- cockpit.translateY(-.04*gaze+.008*sin(t*4.32));
+ // Replay the actual approach, indicator and steering, with the fork
+ // reached at 5.9s. Santa is still in the sleigh during this pass.
+ const elapsed=21.3+(t-5.9);
+ photo(storyTime(elapsed),elapsed);
+ santa.root.visible=sleigh.visible=false;
+ const engine=christmasTrain(t);
+ const progress=2*u/(flyoverPath.points.length-1);
+ flyoverPath.getPoint(progress,eye.position);
+ const {x,z}=eye.position;
+ const crest=step(t,4.1,5.45);
+ const railAngle=Math.atan2(engine.z-z,max(8,x-engine.x))*(1-step(t,3.26,4.16))
+  +.075*step(t,2.76,3.44)*(1-step(t,3.55,4.28));
+ const tangent=flyoverPath.getTangent(progress);
+ const heading=mix(railAngle,Math.atan2(tangent.z,-tangent.x),crest);
+ const pitch=mix(.26+.38*step(t,2.95,4.25),.075,crest);
+ const roll=.042*sin(u*3)*(1-crest)-.125*sin(pi*step(t,4.15,5.96));
+ const forward=(a,d)=>V(-cos(d)*cos(a),-sin(d),cos(d)*sin(a));
+ rig.position.copy(eye.position);
+ rig.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(rig.position,forward(heading,pitch).add(rig.position),upAxis));
+ rig.rotateZ(roll);
+ cockpit.position.copy(rig.position);cockpit.quaternion.copy(rig.quaternion);
+ const handLift=-.045+.008*sin(t*4.32);
+ cockpit.translateY(handLift);
  cockpit.translateZ(-.044);
- rig.position.copy(eye.position);rig.quaternion.copy(eye.quaternion);
  rig.rotateY(-pi/2);
  for(const {deer,side,front} of flyingTeam){
-  deer.position.y-=(front?1.57:2.43)+.31*gaze;
+  deer.position.y-=front?2.05:2.91;
   deer.rotation.y=side*(.087+.055*sin(u*2.5))
  }
- tightenTraces(flyingTeam,-.609,-.239-.04*gaze+.008*sin(t*4.32),.129)
+ tightenTraces(flyingTeam,-.609,-.239+handLift,.129);
+ // Turn toward the intersection, lean beyond the rail, then hold the
+ // Prius in frame for the last second while the sleigh keeps going.
+ const turn=step(t,5.38,7.15),lean=step(t,5.68,6.78);
+ const reach=.67*lean-.21*step(t,7.13,8.55);
+ eye.position.add(V(reach,.12*lean+.072*sin(pi*lean),-.034*lean).applyQuaternion(cockpit.quaternion));
+ const offset=vehicle.position.clone().sub(eye.position);
+ const bearing=mix(heading,Math.atan2(offset.z,-offset.x),turn);
+ const dip=mix(pitch,Math.atan2(-offset.y,Math.hypot(offset.x,offset.z))+.05,step(t,5.86,7.38));
+ aimAt(forward(bearing,dip).add(eye.position),75-19*step(t,6.15,7.6));
+ eye.rotateZ(roll-.066*sin(pi*lean));eye.updateMatrixWorld()
+}
+
+// In the reverse shot, a pocket park leaves the orbit across Molino open.
+const landingPark=group(flight);
+{
+ const b=new Batch(),rng=variation(1225),pine=0x104634,wood=0x864126;
+ b.box(snowWhite,-29,.04,-19,15.4,.226,32);
+ b.box(0x443f44,-22.31,.088,-19,1.8,.15,31.8,masonry);
+ for(let j=0;j<83;j++)for(let i=0;i<3;i++){
+  const color=[0x87726a,0x806b67,0x817071,0x76696a][(i+j*3+j%3)%4];
+  b.box(color,-22.91+i*.6,.162,-34.56+j*.38,.583,.024,.361,masonry)
+ }
+ // Scalloped garland and small lanterns at the curb.
+ for(let i=0;i<=13;i++){
+  const z=-3-i*2.4;
+  b.cyl(ink,-20.04,.54,z,.067,.82,.093,metal,8);
+  b.cyl(gilt,-20.04,.91,z,.11,.12,.11,metal,8);
+  b.cyl(0xffb742,-20.04,1.04,z,.087,.2,undefined,2.8,8);
+  b.cyl(ink,-20.04,1.19,z,.02,.13,.15,metal,8);
+  b.bulb(-20.15,1.05,z,.094,0xffb042,2);
+  b.spill(-20.04,.166,z,1.32,1.5,.26);
+  if(!i)continue;
+  const garland=[];
+  for(let k=0;k<=12;k++){
+   const p=[-20.04,.9-.36*sin(pi*k/12),z+k*.2];
+   garland.push(p);
+   b.bulb(p[0]-.079,p[1],p[2],.037,k%3?0xffd47b:0xff3925,1.6);
+   if(k%3===1)b.egg(snowWhite,p[0],p[1]+.068,p[2],.09,.058,.17)
+  }
+  b.line(pine,garland,.081);
+ }
+ // Slatted benches face the street, with snow along the backrests.
+ for(const z of [-7,-12.4,-17.45,-23.3,-28.4]){
+  for(const s of [-1,1]){
+   b.box(ink,-21.02,.41,z+s*.68,.39,.51,.085,metal);
+   b.rod(ink,[-21.21,.36,z+s*.68],[-21.31,1.13,z+s*.68],.045,metal)
+  }
+  for(let j=0;j<3;j++){
+   b.box(wood,-21.18+j*.166,.65,z,.15,.072,1.88,timber);
+   b.box(wood,-21.21-j*.028,.79+j*.141,z,.066,.116,1.88,timber)
+  }
+  b.box(snowWhite,-21.27,1.16,z,.127,.072,1.93);
+  b.spill(-21.05,.178,z,.92,1.7,-.8)
+ }
+ for(let i=0;i<90;i++){
+  const z=-3-rng()*29;
+  b.egg(snowWhite,-23.45-rng()*.28,.12,z,.38,.11+rng()*.13,.35+rng()*.49);
+  b.egg(snowWhite,-20.09,.17,z,.18+rng()*.19,.09+rng()*.14,.37)
+ }
+ for(const [x,z,h] of [[-23.9,-6,3.6],[-24,-10.5,2.7],[-24,-15,2.21],[-24.8,-18.34,1.88],
+  [-24.12,-17.54,1.13],[-24.45,-24.46,2.3],[-25.24,-23.93,1.33],[-25,-29,3.1],
+  [-28.49,-24.25,1.36],[-28.32,-21.11,1.17]]){
+  conifer(b,x,z,h,h>1.3);
+  b.egg(snowWhite,x,.15,z,h*.38,.155,h*.41)
+ }
+ // Boot prints between the walkway and the snowman.
+ for(let j=0;j<17;j++){
+  const x=-23.64-j*.32,z=-20.62-j*.168+.37*sin(j*.45)+.094*(j%2?1:-1);
+  b.egg(0xa3b5cd,x,.154,z,.117,.009,.058,powderSnow)
+ }
+ b.done(landingPark);
+ const snowman=group(landingPark,-26.68,.15,-21.04),frost=new Batch();
+ snowman.rotation.y=-1.09;
+ const coal=0x191622,wool=0xcc1531;
+ frost.spill(0,.008,0,.87,.79,-.72);
+ frost.round(snowWhite,0,.04,0,.64,.114,.54);
+ frost.round(snowWhite,0,.36,0,.445,.41,.43);
+ frost.round(snowWhite,0,.875,0,.337,.34,.332);
+ frost.round(snowWhite,0,1.315,0,.288,.278,.282);
+ for(const side of [-1,1]){
+  frost.egg(coal,side*.102,1.36,.261,.032);
+  frost.line(wood,[[side*.25,.9,0],[side*.47,1.02,.04],[side*.624,1.27,.09]],.028,timber);
+  frost.rod(wood,[side*.553,1.155,.067],[side*.711,1.187,.073],.019,timber)
+ }
+ for(let j=-2;j<=2;j++)frost.egg(coal,j*.053,1.21+.011*j*j,.258-.003*j*j,.017);
+ frost.rod(0xf56d16,[0,1.303,.26],[0,1.343,.51],.054,0,9,.005);
+ for(const y of [.762,.907,1.036])frost.egg(coal,0,y,.337-1.52*(y-.875)**2,.036);
+ frost.cyl(wool,0,1.11,0,.278,.123,.318,velour,20);
+ frost.box(wool,.147,.969,.288,.107,.343,.052,velour,[.2,0,.19]);
+ frost.round(pine,0,1.52,0,.287,.233,.284,velour);
+ frost.cyl(wool,0,1.493,0,.299,.087,.3,velour,20);
+ frost.egg(0xffeaca,0,1.765,0,.088);
+ frost.done(snowman)
 }
 
 // Molino runs along x = -15. The garage opens to the right at z = -17.
@@ -260,6 +388,7 @@ function molinoLanding(t,land){
 }
 function santaFlight(t){
  const pov=t<8.6,land=step(t,10.36,11.55);
+ landingPark.visible=!pov;
  flight.visible=true;roofs.visible=cockpit.visible=pov;rider.visible=!pov;
  for(const [i,{deer,legs,front}] of flyingTeam.entries()){
   const phase=7.8*t+i*1.9;
@@ -274,8 +403,9 @@ function santaFlight(t){
  }
  if(pov)mateoFlyover(t);
  else molinoLanding(t,land);
+ rearPines.visible=!pov;
  renderWorld(buffer);finishRender();
- westRow.visible=molinoLights.visible=true;
+ rearPines.visible=westRow.visible=molinoLights.visible=true;
  snow(clock,80)
 }
 

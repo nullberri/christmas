@@ -1,0 +1,212 @@
+// A bend behind Mateo Street. Distances along the rails are also used for
+// the couplings, wheel rotation and the positions where steam was released.
+const christmasTrain=(()=>{
+ const line=group(roofs),radius=56,railHeight=2.34;
+ const iron=0x17212a,scarlet=0xd21626,green=0x065344,brass=0xffbb47;
+ function onTrack(point,s){
+  const a=s/radius;
+  point.set(11+radius*sin(a),railHeight,19+radius*(1-cos(a)))
+ }
+ function place(obj,s){
+  onTrack(obj.position,s);
+  obj.rotation.y=-s/radius
+ }
+ const forest=new Batch(),rng=variation(2512);
+ const litPines=rearPines.clone();
+ litPines.position.set(-10,0,8);
+ line.add(litPines);
+ forest.box(snowWhite,10,.05,36,88,.22,49);
+ for(let i=0;i<13;i++){
+  const x=-33+i*6.5;
+  forest.round(snowWhite,x,-1,51+rng()*12,16+rng()*6,6+rng()*7,12,powderSnow)
+ }
+ for(let i=0;i<36;i++){
+  const x=-26+i*2.15,z=28+(i%2)*6+rng()*4+.01*(x-11)**2;
+  conifer(forest,x,z,5+rng()*7,false)
+ }
+ for(let i=0;i<15;i++)conifer(forest,-24+rng()*20,10+rng()*8,4+rng()*6,false);
+ for(let i=0;i<23;i++){
+  const x=-22+i*3.1;
+  conifer(forest,x,13+rng()*1.5,2.1+rng()*(x<5?6:2),false)
+ }
+ for(let i=0;i<17;i++){
+  const x=-34+i*1.39;
+  conifer(forest,x,17+rng()*5,4+rng()*6,i%6===0)
+ }
+ forest.done(line);
+ // A snow-capped embankment, sleepers and two continuous rails.
+ const bed=new Batch();
+ function strip(color,width,top,bottom,offset,finish){
+  bed.loft(color,Array.from({length:51},(_,i)=>{
+   const a=(i*2-50)/radius;
+   const point=(d,y)=>[11+(radius-offset-d)*sin(a),y,19+radius-(radius-offset-d)*cos(a)];
+   return [point(-width,bottom),point(-width,top),point(width,top),point(width,bottom)]
+  }),finish)
+ }
+ strip(0x594450,2.68,1.8,0,0,masonry);
+ strip(snowWhite,2.8,1.96,1.72,0,powderSnow);
+ strip(0x493834,1.69,2.01,1.95,0,timber);
+ for(const d of [-1,1])strip(0xa8b7c0,.083,railHeight,2.12,d,metal);
+ for(let s=-49;s<50;s+=.74){
+  const a=s/radius;
+  bed.box(0x291b18,11+radius*sin(a),2.08,19+radius*(1-cos(a)),.32,.15,3.08,timber,[0,-a,0])
+ }
+ bed.done(line);
+ // Face the portal down the tangent so the last coach can emerge on
+ // the curve. The track ends inside the mountain, behind the dark bore.
+ const tunnel=group(line),stone=new Batch();
+ place(tunnel,-34);
+ const arch=new T.Shape();
+ arch.moveTo(-5,-2.4);arch.lineTo(-2.7,-2.4);
+ arch.lineTo(-2.7,3.35);arch.absarc(0,3.35,2.7,pi,0,true);
+ arch.lineTo(2.7,-2.4);arch.lineTo(5,-2.4);
+ arch.lineTo(5,7.8);arch.lineTo(-5,7.8);arch.closePath();
+ stone.put(new T.ExtrudeGeometry(arch,{depth:11,bevelEnabled:false,curveSegments:12}),
+  0x754639,-11,0,0,1,1,1,[0,pi/2,0],brick);
+ stone.box(0x080c10,-9.8,3,0,.4,7,6);
+ stone.box(snowWhite,-2,7.86,0,4.8,.47,10.6);
+ for(const side of [-1,1]){
+  stone.round(snowWhite,-8,-2,side*9,10,10,6,powderSnow);
+  for(let i=0;i<6;i++)stone.box(0xb59979,.1,2.97-i*.8,side*3.12,.51,.765,.84,masonry);
+  stone.box(iron,.35,3.42,side*4.16,.64,1.48,.73,metal);
+  stone.box(0xffb444,.68,3.42,side*4.16,.36,1.11,.56,3);
+  stone.bulb(.92,3.42,side*4.16,.31,0xffb74a,3.2)
+ }
+ for(let i=0;i<13;i++){
+  const a=(i+.5)*pi/13;
+  stone.box(i===6?brass:0xc6aa86,.1,3.35+3.12*sin(a),3.12*cos(a),
+   .55,i===6?1.2:.86,.71,masonry,[pi/2-a,0,0]);
+  stone.bulb(.44,3.35+2.78*sin(a),2.78*cos(a),.079,0xffcb64,1.9)
+ }
+ stone.round(snowWhite,-19,-2,0,10,16,13,powderSnow);
+ stone.round(snowWhite,-8,7.8,0,6,1.28,6,powderSnow);
+ stone.done(tunnel);
+ const ridge=new Batch();
+ for(let i=-2;i<=2;i++)conifer(ridge,-6+cos(i),i*3.3,6+3*cos(i*2),false);
+ ridge.done(group(tunnel,0,8,0));
+ const engine=group(line),loco=new Batch();
+ const along=[0,0,-pi/2],across=[pi/2,0,0];
+ function chassis(b,length){
+  b.box(iron,0,1.08,0,length,.44,1.59,metal);
+  b.box(scarlet,0,1.31,0,length+.12,.21,2.74,enamel);
+  b.box(brass,0,1.45,0,length+.14,.08,2.76,metal);
+  b.box(iron,-length*.5-.31,.93,0,.88,.23,.26,metal);
+  b.spill(0,-.32,0,length*.81,2,-.9)
+ }
+ chassis(loco,7.34);
+ loco.cyl(green,.81,2.39,0,1.03,5.08,undefined,enamel,24,along);
+ for(const x of [-1.54,-.44,.94,2.23,3.31])loco.cyl(brass,x,2.39,0,1.07,.112,undefined,metal,24,along);
+ loco.cyl(iron,3.44,2.39,0,.99,.21,undefined,metal,24,along);
+ loco.cyl(brass,3.61,2.48,0,.53,.19,undefined,metal,20,along);
+ loco.cyl(0xffecac,3.72,2.48,0,.401,.08,undefined,5,20,along);
+ loco.bulb(3.85,2.48,0,.235,0xffcb61,3);
+ const garland=new Batch(),front=group(engine,3.61,2.46,0);
+ front.rotation.y=pi/2;
+ wreath(garland,0,0,0,.773);garland.done(front);
+ loco.spill(5.32,-.31,0,4.45,2.88,.99);
+ const plowTip=j=>[4.67-.12*abs(j),.19,j*.36];
+ for(let j=-4;j<=4;j++)loco.rod(scarlet,[3.64,1.22,j*.32],plowTip(j),.086,enamel);
+ loco.line(scarlet,[plowTip(-4),plowTip(0),plowTip(4)],.132,enamel,10);
+ for(const j of [-4,0,4])loco.egg(brass,...plowTip(j),.145,.145,.145,metal);
+ // Flared stack and brass steam dome.
+ loco.cyl(iron,2.58,3.84,0,.36,1.16,.42,metal);
+ loco.cyl(iron,2.58,4.54,0,.67,.66,.34,metal);
+ loco.cyl(brass,2.58,4.88,0,.69,.15,undefined,metal);
+ loco.cyl(ink,2.58,4.97,0,.54,.04);
+ loco.cyl(brass,.29,3.65,0,.44,.67,undefined,metal);
+ loco.egg(brass,.29,3.96,0,.44,.3,.44,metal);
+ loco.box(scarlet,-2.58,2.76,0,2.24,2.6,2.82,enamel);
+ loco.box(green,-2.58,4.16,0,2.64,.24,3.24,enamel);
+ loco.box(snowWhite,-2.58,4.31,0,2.6,.14,3.21);
+ for(const side of [-1,1]){
+  loco.box(brass,-2.58,3.15,side*1.42,1.62,1.31,.09,metal);
+  for(const dx of [-.36,.36])loco.box(0xffaf42,-2.58+dx,3.15,side*1.48,.6,1.07,.05,2.9);
+  for(let j=0;j<11;j++)loco.bulb(-3.74+.23*j,4.09,side*1.65,.075,0xffda83,2.2);
+  loco.box(0xffbf57,-1.44,3.49,side*.89,.07,.8,.64,2.5);
+  loco.rod(brass,[-1.48,2,side*1.17],[3.2,2,side*1.17],.065,metal)
+ }
+ loco.done(engine);
+ const wheels=new Batch(),wheelRadius=.646;
+ for(const side of [-1,1]){
+  wheels.cyl(iron,0,0,side,wheelRadius,.32,undefined,metal,18,across);
+  wheels.cyl(scarlet,0,0,side*1.18,.56,.07,undefined,enamel,18,across);
+  for(let j=0;j<4;j++)wheels.box(brass,0,0,side*1.23,1.06,.081,.06,metal,[0,0,j*pi/4]);
+  wheels.cyl(brass,0,0,side*1.28,.21,.15,undefined,metal,10,across)
+ }
+ const axle=wheels.done(engine);
+ const drivers=[axle,axle.clone(),axle.clone()];
+ drivers.forEach((wheel,i)=>{engine.add(wheel);wheel.position.set(-2.18+2*i,wheelRadius,0)});
+ const rods=new Batch();
+ for(const side of [-1,1])rods.box(0xffdd90,-.18,0,side*1.36,4.22,.16,.13,metal);
+ const linkage=rods.done(engine);
+ const coach=group(line),car=new Batch();
+ chassis(car,8.3);
+ car.box(scarlet,0,2.67,0,8.12,2.35,2.79,enamel);
+ car.box(green,0,3.98,0,8.56,.37,3.13,enamel);
+ car.box(snowWhite,0,4.19,0,8.49,.16,3.1);
+ car.box(green,0,4.31,0,7.35,.26,1.54,enamel);
+ car.box(snowWhite,0,4.48,0,7.43,.13,1.59);
+ for(const side of [-1,1]){
+  for(const dx of [-.62,.62])car.cyl(iron,side*2.61+dx,.57,0,.57,2.36,undefined,metal,10,across);
+  car.box(brass,0,2.23,side*1.41,8.12,.11,.08,metal);
+  for(const x of [-2.62,0,2.62]){
+   const swag=Array.from({length:9},(_,i)=>[x-1.31+i*.3275,2.2-.5*sin(pi*i/8),side*1.49]);
+   car.line(green,swag,.103);
+   for(const [x,y,z] of swag)car.bulb(x,y,z+side*.12,.062,0xffcd55,2)
+  }
+  for(let i=-3;i<=3;i++){
+   car.box(i%2?0xffad44:0xffce72,i*1.11,3,side*1.41,.85,1.18,.09,2.1);
+   car.box(green,i*1.11,3,side*1.47,.066,1.2,.06);
+   car.bulb(i*1.11,2.87,side*1.49,.121,0xffb544,1.52)
+  }
+  // Carry the lights up to the snowy eaves for the overhead pass.
+  car.box(brass,0,4.24,side*1.54,8.5,.08,.085,metal);
+  for(let i=-14;i<=14;i++)car.bulb(.29*i,4.29,side*1.58,.066,i%3?0xffdf89:0xff3526,2.4)
+ }
+ car.done(coach);
+ const cars=[coach,coach.clone(),coach.clone()];
+ line.add(...cars);
+ // Each puff drifts up from its own release point, even when scrubbing.
+ const steam=shader(`
+  uniform float height;
+  attribute float size,opacity;
+  varying float alpha;
+  void main(){
+   vec4 center=modelViewMatrix*vec4(position,1.);
+   gl_PointSize=size*height*projectionMatrix[1][1]/max(.1,-center.z);
+   alpha=opacity*smoothstep(1.,10.,-center.z);
+   gl_Position=projectionMatrix*center;
+  }`,`
+  varying float alpha;
+  void main(){
+   vec2 st=gl_PointCoord*2.-1.;
+   float r=dot(st,st);
+   gl_FragColor=vec4(mix(vec3(.48,.59,.74),vec3(1.,.89,.71),.5-st.y),alpha*(1.-smoothstep(.01,1.,r)));
+  }`,{},{transparent:true,depthWrite:false});
+ const count=22,cloud=new T.BufferGeometry(),p=V();
+ for(const [name,n] of [['position',3],['size',1],['opacity',1]]){
+  cloud.setAttribute(name,new T.BufferAttribute(new Float32Array(n*count),n).setUsage(T.DynamicDrawUsage))
+ }
+ const puffs=new T.Points(cloud,steam);
+ puffs.frustumCulled=false;
+ line.add(puffs);
+ return t=>{
+  const speed=4.65,s=-1+(t-4.15)*speed;
+  place(engine,s);
+  cars.forEach((car,i)=>place(car,s-8.28-i*8.85));
+  const spin=-s/wheelRadius;
+  for(const wheel of drivers)wheel.rotation.z=spin;
+  linkage.position.set(.32*cos(spin),wheelRadius+.32*sin(spin),0);
+  const {position,size,opacity}=cloud.attributes;
+  for(let i=0;i<count;i++){
+   const age=mod(t*5-i,count)/count;
+   onTrack(p,s+2.58-age*21);
+   // A crosswind carries the plume clear of the tunnel as it rises.
+   position.setXYZ(i,p.x,p.y+4.98+8.4*age+.57*sin(i*7)*age,p.z+age*(-10.5+sin(i*5)));
+   size.setX(i,(.43+age*2.75)*(.98+.24*sin(i*2.3)));
+   opacity.setX(i,.68*step(age,0,.032)*(1-step(age,.36,1)))
+  }
+  position.needsUpdate=size.needsUpdate=opacity.needsUpdate=true;
+  return engine.position
+ }
+})();

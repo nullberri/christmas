@@ -1,4 +1,4 @@
-const inside=group(scene),outside=group(scene),approach=group(outside),cornerHouse=group(approach);
+const inside=group(scene),outside=group(scene),approach=group(outside),cornerHouse=group(approach),rearPines=group(approach);
 const snowWhite=0xd5e9ff,gilt=0xe39a37,red=0x991126,ink=0x102323;
 const goldWindow=0xffa23d;
 function wreath(b,x,y,z,r){
@@ -323,7 +323,7 @@ function makeSet(){
  houses.box(snowWhite,25,.05,-5.01,38.22,.22,6.716);houses.done(outside);houses=new Batch();
  houses.box(snowWhite,-11.7,.05,-5,11.64,.22,6.7);houses.done(approach);houses=new Batch();
  for(let j=0;j<18;j++){conifer(houses,-12+rand()*60,-7-rand()*3.6,6+rand()*6,false);houses.done(outside);houses=new Batch()}
- for(let j=0;j<10;j++){let x=8+j*4.41;conifer(houses,x,16.5+rand(),4.5+rand()*3.5,j%2===0);houses.done(approach);houses=new Batch()}
+ for(let j=0;j<10;j++){let x=8+j*4.41;conifer(houses,x,16.5+rand(),4.5+rand()*3.5,j%2===0);houses.done(rearPines);houses=new Batch()}
  
  for(let i=0;i<6;i++){
   let x=9.22+i*6.21,prev;
