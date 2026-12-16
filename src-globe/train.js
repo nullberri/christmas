@@ -45,11 +45,14 @@ const christmasTrain=(()=>{
  }
  strip(0x594450,2.68,1.8,0,0,masonry);
  strip(snowWhite,2.8,1.96,1.72,0,powderSnow);
- strip(0x493834,1.69,2.01,1.95,0,timber);
+ strip(0x5a524c,1.69,2.01,1.95,0,gravel);
  for(const d of [-1,1])strip(0xa8b7c0,.083,railHeight,2.12,d,metal);
  for(let s=-49;s<50;s+=.74){
   const a=s/radius;
-  bed.box(0x291b18,11+radius*sin(a),2.08,19+radius*(1-cos(a)),.32,.15,3.08,timber,[0,-a,0])
+  bed.box(0x291b18,11+radius*sin(a),2.08,19+radius*(1-cos(a)),.32,.15,3.08,timber,[0,-a,0]);
+  // Snow lingers on most sleepers between the rails and at their ends.
+  const k=mod(s*7.31,1),cap=.6+.9*abs(sin(s*3.7));
+  if(k<.7)bed.box(snowWhite,11+radius*sin(a),2.165,19+radius*(1-cos(a)),.27,.03,cap,powderSnow,[0,-a,0])
  }
  bed.done(line);
  // Face the portal down the tangent so the last coach can emerge on

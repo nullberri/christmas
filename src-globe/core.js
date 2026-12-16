@@ -35,7 +35,7 @@ vec3 sparkle(vec2 uv,vec3 view,float up){
 // Negative lit values select finishes, positive values are emissive.
 // Keep the surface texture attached to the miniature when the camera moves.
 const metal=-1,enamel=-2,timber=-3,powderSnow=-4,velour=-5,masonry=-6,siding=-7,brick=-8,cityWindows=-9;
-const cityTrim=-9.25,cityLight=-9.4,knit=-10,mittenKnit=-11,fleece=-12;
+const cityTrim=-9.25,cityLight=-9.4,knit=-10,mittenKnit=-11,fleece=-12,gravel=-6.25;
 const woolMap=new T.Texture(new Image());
 woolMap.wrapS=woolMap.wrapT=T.RepeatWrapping;
 woolMap.anisotropy=4;
@@ -182,6 +182,21 @@ const solid=shader(`
    }else if(E< -9.3)color=K*2.;
    vec3 mist=mix(vec3(.052,.076,.108),vec3(.016,.052,.089),smoothstep(1.,19.,P.y));
    gl_FragColor=vec4(mix(mist,color,air),1.);return;
+  }else if(E< -6.15&&E> -6.35){
+   // Track ballast: jittered stones with dark gaps, snow caught on the tops.
+   vec2 g=L.xz*15.,c=floor(g),f=fract(g),id=c;
+   float d1=8.,d2=8.;
+   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+    vec2 o=vec2(i,j),r=o+vec2(hash1(c+o),hash1(c+o+19.1))-f;
+    float d=dot(r,r);
+    if(d<d1){d2=d1;d1=d;id=c+o;}else if(d<d2)d2=d;
+   }
+   float detail=1.-smoothstep(.25,.7,max(fwidth(g).x,fwidth(g).y));
+   float gap=mix(.8,smoothstep(0.,.14,sqrt(d2)-sqrt(d1)),detail);
+   float tone=mix(1.,.6+.7*hash1(id+5.),detail);
+   color*=base*tone*(.42+.58*gap);
+   vec3 frost=vec3(.2,.27,.4)*(.55+.6*moon)+lamp*.22;
+   color=mix(color,frost,up*(.18+.6*step(.6,hash1(id+11.))*gap*detail));
   }else{
    vec2 uv=vec2(L.x+L.z,L.y);
    float grit=texture2D(grain,uv*.28).r;
