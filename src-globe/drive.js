@@ -384,20 +384,37 @@ function santaCoat(b,torso){
 }
 const santa=walker(0xce1329,0xffefd4,0x9e1021,0xffbd8a,1.08,'santa',streets);
 const companion=group(santa.root,1.33,0,.041),buck=group(companion,0,.436);
-const hooves=[];
+const hooves=[],buckHead=group(buck,.246,.224),tail=group(buck,-.295,.057);
+const leadHand=santa.limbs.find(l=>l.side<0).arm;
+let rein;
 {
  const b=new Batch(),fur=0xc17a40,cream=0xffdfac,antlers=0x744022;
+ const brush=new Batch();
+ brush.round(fur,-.053,.062,0,.063,.16,.07,velour,[0,0,.84]);
+ brush.round(cream,-.057,.035,0,.058,.143,.073,velour,[0,0,.91]);
+ brush.done(tail);
+ const head=new Batch();
+ head.ox=-buckHead.position.x;head.oy=-buckHead.position.y;
+ head.round(fur,.343,.331,0,.19,.168,.155,velour);
+ head.round(cream,.484,.294,0,.133,.094,.111,velour);
+ head.round(0xff1016,.592,.322,0,.068,.061,.071,2.4);
+ head.egg(0xffddbf,.64,.355,.024,.013,.013,.013,3.2);
+ head.bulb(.631,.328,.009,.049,0xff1c0c,1.32);
+ for(const s of [-1,1]){
+  const z=.099*s;
+  head.round(ink,.456,.376,z,.031,.041,.031,enamel);
+  head.egg(0xffffff,.471,.391,z*1.23,.011,.011,.011,1.92);
+  head.round(fur,.2,.431,z*1.55,.112,.051,.069,velour,[s*.14,s*.56,-.39]);
+  head.round(0xf6bc90,.211,.435,z*1.74,.084,.029,.063,velour,[s*.14,s*.56,-.39]);
+  head.sweep(antlers,[[.301,.436,z],[.235,.597,z*1.47],[.235,.682,z*1.76],[.293,.778,z*2.06]],.035,timber,8,10,.012);
+  head.sweep(antlers,[[.238,.604,z*1.46],[.124,.668,z*1.82],[.086,.754,z*1.91]],.029,timber,7,7,.011);
+  head.sweep(antlers,[[.245,.661,z*1.67],[.318,.689,z*1.6],[.356,.736,z*1.53]],.022,timber,7,7,.008)
+ }
+ head.done(buckHead);
  b.round(fur,0,0,0,.362,.193,.166,velour);
  b.round(cream,.008,-.121,0,.248,.083,.116,velour);
  b.round(fur,.201,.097,0,.157,.267,.157,velour,[0,0,-.41]);
  b.round(cream,.297,.081,0,.101,.169,.126,velour,[0,0,-.44]);
- b.round(fur,-.348,.119,0,.063,.16,.07,velour,[0,0,.84]);
- b.round(cream,-.352,.092,0,.058,.143,.073,velour,[0,0,.91]);
- b.round(fur,.343,.331,0,.19,.168,.155,velour);
- b.round(cream,.484,.294,0,.133,.094,.111,velour);
- b.round(0xff1016,.592,.322,0,.068,.061,.071,2.4);
- b.egg(0xffddbf,.64,.355,.024,.013,.013,.013,3.2);
- b.bulb(.631,.328,.009,.049,0xff1c0c,1.32);
  for(const s of [-1,1]){
   const z=.099*s;
   for(let j=0;j<4;j++){
@@ -405,19 +422,14 @@ const hooves=[];
    const side=.166*sqrt(1-(x/.362)**2-(y/.193)**2);
    b.egg(cream,x,y,side*s,.018,.016,.013,velour)
   }
-  b.round(ink,.456,.376,z,.031,.041,.031,enamel);
-  b.egg(0xffffff,.471,.391,z*1.23,.011,.011,.011,1.92);
-  b.round(fur,.2,.431,z*1.55,.112,.051,.069,velour,[s*.14,s*.56,-.39]);
-  b.round(0xf6bc90,.211,.435,z*1.74,.084,.029,.063,velour,[s*.14,s*.56,-.39]);
-  b.sweep(antlers,[[.301,.436,z],[.235,.597,z*1.47],[.235,.682,z*1.76],[.293,.778,z*2.06]],.035,timber,8,10,.012);
-  b.sweep(antlers,[[.238,.604,z*1.46],[.124,.668,z*1.82],[.086,.754,z*1.91]],.029,timber,7,7,.011);
-  b.sweep(antlers,[[.245,.661,z*1.67],[.318,.689,z*1.6],[.356,.736,z*1.53]],.022,timber,7,7,.008);
   for(const front of [-1,1]){
    const l=new Batch();
    l.round(fur,0,-.044,0,.077,.127,.064,velour);
    l.rod(fur,[0,-.086,0],[-.016*front,-.213,0],.061,velour,10,.036);
-   l.rod(fur,[-.016*front,-.213,0],[.008,-.319,0],.044,velour,10,.033);
-   l.cyl(cream,.007,-.286,0,.039,.049,.038,velour,9);
+   const joint=[-.016*front,-.213,0],ankle=[.004-.004*front,-.264,0];
+   l.egg(fur,...joint,.043);
+   l.rod(fur,joint,ankle,.043,velour,10,.038);
+   l.rod(cream,ankle,[.008,-.319,0],.04,velour,10,.035);
    l.round(0x38231b,.014,-.337,0,.056,.047,.046,enamel);
    const leg=l.done(buck);
    leg.position.set(.222*front,-.057,z);
@@ -433,11 +445,31 @@ const hooves=[];
   b.box(red,.137,.036,s*.163,.094,.241,.039,velour,[0,0,-.39]);
   for(let i=0;i<2;i++)b.box(0xffde86,.091+.011*i,-.063+.024*i,s*.163,.096,.01,.042,velour,[0,0,-.39])
  }
+ b.tor(gilt,.12,.18,-.071,.036,.01,metal,[0,0,.4],16);
  b.done(buck);
  footprint(companion,.72,.39);
  const lead=new Batch();
- lead.line(0xb01523,[[0,0,0],[.305,-.173,.07],[.6,-.277,.158],[.871,-.335,.286],[1.108,-.348,.398]],.022);
- lead.done(santa.root).position.set(.427,.955,-.4)
+ lead.sweep(0xb01523,[[0,0,0],[.085,.315,0],[.086,.636,0],[0,1,0]],.019,velour,8,14);
+ lead.rod(gilt,[.014,.953,0],[0,1,0],.022,metal);
+ rein=lead.done(santa.root)
+}
+function trot(phase,stride,glance){
+ const beat=phase*1.3,swing=.49*stride*sin(beat);
+ // Alternate diagonal pairs. The stance pair supports the body while
+ // the other pair clears the ground on its way forward.
+ buck.position.y=.442-.337*(1-cos(swing));
+ buckHead.rotation.set(-.08*glance,-.59*glance,.058*stride*cos(beat*2-.6)+.115*glance);
+ tail.rotation.set(0,.28*sin(beat),.21*cos(beat*2+.3)*stride-.22*glance);
+ for(const {leg,front,s} of hooves){
+  leg.rotation.z=front*s*swing;
+  // The hoof centre is slightly forward of the ankle. Compensate for
+  // that offset and the oval sole as the foot rolls through the stride.
+  const tilt=sin(leg.rotation.z);
+  leg.position.y=-.057-.014*tilt+.009*tilt*tilt+.064*stride*max(0,front*s*cos(beat))
+ }
+ // Follow both ends through the torso sway and the turn out of the bay.
+ const anchor=(part,p)=>santa.root.worldToLocal(part.localToWorld(p));
+ fitHarnessLink(rein,anchor(leadHand,V(.06,-.546,0)),anchor(buck,V(.12,.18,-.071)))
 }
 function santaDistance(t){return 45.8-.83*(t-26)}
 function santaWalk(t){
@@ -453,9 +485,7 @@ function santaWalk(t){
    arm.rotation.z=mix(arm.rotation.z,-.77+.39*sin(10*(t-25)),wave)
   }
  }
- buck.position.y=.437+.016*cos(phase*2.6);
- buck.rotation.z=.044*sin(phase*1.3);
- for(const {leg,front,s} of hooves)leg.rotation.z=front*s*.49*sin(phase*1.3)
+ trot(phase,1,step(t,24.74,25.66)*(1-step(t,26.35,27.1)))
 }
 function animateDrive(elapsed,d,inDistrict){
  streets.visible=elapsed>=9&&d<garageExit;

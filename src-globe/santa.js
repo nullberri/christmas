@@ -618,8 +618,7 @@ function garageLock(t){
   if(side>0){arm.rotation.z+=1.52*press;arm.rotation.x-=.26*press}
   else{arm.rotation.z=.85;arm.rotation.x=.23}
  }
- buck.position.y=.437+.016*cos(phase*2.6);
- for(const {leg,front,s} of hooves)leg.rotation.z=front*s*.49*sin(phase*1.3);
+ trot(phase,step(walk,0,.61),-.58*press);
  const flash=t-sleighLockTime;
  indicators.visible=lockFlash(flash);
  const follow=step(t,13.85,16.46);
