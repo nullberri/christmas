@@ -210,16 +210,19 @@ function buildStreets(){
  curb.box(snowWhite,-15,.05,39.4,34,.22,2.7);
  curb.done(block);
  for(const d of [38,54]){
+  const strand=d===38?trim:new Batch();
   let prev;
   for(let i=0;i<=40;i++){
    const p=pathAt(d,mix(-10,6,i/40)),y=(d===38?6.7:10.45)-1.5*sin(pi*i/40);
-   if(prev)trim.rod(ink,prev,[p.x,y,p.z],.018);
-   trim.bulb(p.x,y,p.z,.06,i%5?0xffcf75:0xff5439,1.4);
+   if(prev)strand.rod(ink,prev,[p.x,y,p.z],.018);
+   strand.bulb(p.x,y,p.z,.06,i%5?0xffcf75:0xff5439,1.4);
    prev=[p.x,y,p.z]
   }
+  if(d===54){highStrand=group(streets);strand.done(highStrand)}
  }
  trim.done(streets)
 }
+let highStrand;
 buildStreets();
 
 function driveCamera(t,elapsed,d,pose,swing,inDistrict){

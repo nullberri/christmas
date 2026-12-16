@@ -298,6 +298,9 @@ function photo(t,elapsed){
  approach.visible=!inDistrict;cornerHouse.visible=t<9;
  crossRoad.visible=district.visible=inDistrict&&!finale;
  animateX3(elapsed,district.visible||finale);
+ // The camera rises through the high light strand while the Prius waits at
+ // Molino. The strand is out of shot from 18.5 s on, so hide it meanwhile.
+ highStrand.visible=elapsed<20||elapsed>=40;
  inside.visible=travel<31||finale;
  animateDrive(elapsed,travel,inDistrict);
  parkedSleigh.visible=district.visible||finale;
