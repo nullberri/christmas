@@ -348,8 +348,20 @@ function renderWorld(target,backgroundOnly=false){
  renderer.setRenderTarget(target);renderer.render(scene,eye);
  if(backgroundOnly)vehicle.visible=parkedSleigh.visible=glass.visible=flakes.visible=true
 }
+// The paint reflects a cube captured around the car. Capture it again when
+// the car reaches Molino and its garage, and again on the way back.
+let probeZone=0;
+function refreshProbe(){
+ const shown=[vehicle.visible,globe.visible,road.visible,flakes.visible];
+ vehicle.visible=globe.visible=road.visible=flakes.visible=false;
+ vehicle.getWorldPosition(probe.position);probe.position.y+=1.09;
+ probe.update(renderer,scene);
+ [vehicle.visible,globe.visible,road.visible,flakes.visible]=shown
+}
 function paint(t,elapsed=t){
  photo(t,elapsed);trace(t);
+ const zone=uni.district.value===1?1:uni.district.value===2?probeZone:0;
+ if(zone!==probeZone){probeZone=zone;scene.updateMatrixWorld();refreshProbe()}
  streetMat.uniforms.resolution.value.set(buffer.width,buffer.height);
  const blend=step(t,globeFade,globePullback);
  if(blend>0&&blend<1){
