@@ -227,29 +227,29 @@ sleigh.scale.setScalar(.36);
 // the same batch as the animal, with the four existing leg pivots.
 function flightDeer(b,hide,lead){
  const chestnut=0x7d3821,cream=0xffe1b3,hoof=0x291d20;
- b.round(hide,.006,0,0,.551,.25,.222,velour);
- b.round(cream,-.042,-.118,0,.382,.158,.174,velour);
- b.round(hide,.282,.01,0,.271,.246,.226,velour);
- b.round(hide,-.362,.132,0,.213,.342,.202,velour,[0,0,.43]);
- b.round(cream,-.476,.131,0,.124,.236,.152,velour,[0,0,.474]);
- b.round(hide,-.568,.463,0,.218,.191,.173,velour);
- b.round(cream,-.733,.419,0,.156,.108,.123,velour);
+ b.round(hide,.006,0,0,.551,.25,.222,fur);
+ b.round(cream,-.042,-.118,0,.382,.158,.174,fur);
+ b.round(hide,.282,.01,0,.271,.246,.226,fur);
+ b.round(hide,-.362,.132,0,.213,.342,.202,fur,[0,0,.43]);
+ b.round(cream,-.476,.131,0,.124,.236,.152,fur,[0,0,.474]);
+ b.round(hide,-.568,.463,0,.218,.191,.173,fur);
+ b.round(cream,-.733,.419,0,.156,.108,.123,fur);
  b.round(lead?0xef181a:hoof,-.854,.442,0,.079,.072,.093,lead?2.1:enamel);
  if(lead)b.bulb(-.898,.455,0,.087,0xff260d,1.28);
  // A tapered cream brush and dark stripe down the back.
- b.round(cream,.474,.008,0,.093,.163,.158,velour);
- b.round(chestnut,.512,.138,0,.082,.158,.084,velour,[0,0,-.86]);
- b.round(cream,.54,.131,0,.072,.134,.077,velour,[0,0,-.85]);
- b.round(chestnut,.094,.215,0,.333,.041,.075,velour);
+ b.round(cream,.474,.008,0,.093,.163,.158,fur);
+ b.round(chestnut,.512,.138,0,.082,.158,.084,fur,[0,0,-.86]);
+ b.round(cream,.54,.131,0,.072,.134,.077,fur,[0,0,-.85]);
+ b.round(chestnut,.094,.215,0,.333,.041,.075,fur);
  for(const s of [-1,1]){
   b.round(hoof,-.672,.508,s*.148,.036,.046,.027,enamel);
   b.egg(0xfff6d6,-.688,.526,s*.17,.009,.009,.009,1.86);
-  b.round(hide,-.428,.526,s*.203,.086,.059,.144,velour,[-s*.51,0,0]);
-  b.round(cream,-.415,.524,s*.217,.079,.037,.116,velour,[-s*.51,0,0]);
+  b.round(hide,-.428,.526,s*.203,.086,.059,.144,fur,[-s*.51,0,0]);
+  b.round(cream,-.415,.524,s*.217,.079,.037,.116,fur,[-s*.51,0,0]);
   for(let j=0;j<5;j++){
    const x=.084+j*.068,angle=.52+(j%2)*.282;
    const r=sqrt(1-((x-.282)/.29)**2);
-   b.egg(0xeab583,x,.013+.244*r*cos(angle),s*.225*r*sin(angle),.026,.016,.018,velour)
+   b.egg(0xeab583,x,.013+.244*r*cos(angle),s*.225*r*sin(angle),.026,.016,.018,fur)
   }
   const antler=lead?0xbb7943:0xa5673c;
   const main=[[-.551,.549,.084*s],[-.503,.69,.136*s],[-.436,.778,.246*s],[-.363,.912,.324*s],[-.29,1.048,.289*s]];
@@ -283,11 +283,11 @@ function reindeer(x,y,lead,parent,close=false,coat=0xaf683b){
    const l=new Batch();
    if(close){
     const knee=[end*.14,-.287,0],ankle=[end*.374,-.415,0];
-    l.round(hide,end*.039,-.058,0,.116,.177,.101,velour,[0,0,end*.36]);
-    l.rod(hide,[end*.058,-.093,0],knee,.095,velour,9,.059);
+    l.round(hide,end*.039,-.058,0,.116,.177,.101,fur,[0,0,end*.36]);
+    l.rod(hide,[end*.058,-.093,0],knee,.095,fur,9,.059);
     l.egg(hide,...knee,.069);
-    l.rod(hide,knee,ankle,.064,velour,9,.043);
-    l.rod(0xffdbac,[end*.302,-.381,0],ankle,.054,velour,9,.049);
+    l.rod(hide,knee,ankle,.064,fur,9,.043);
+    l.rod(0xffdbac,[end*.302,-.381,0],ankle,.054,fur,9,.049);
     l.round(0x291d1a,end*.424,-.45,0,.083,.067,.064,enamel,[0,0,end*.44])
    }else{
    l.line(hide,[[0,0,0],[end*.13,-.283,0],[end*.43,-.45,0]],.064);

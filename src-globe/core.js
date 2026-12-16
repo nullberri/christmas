@@ -34,7 +34,7 @@ vec3 sparkle(vec2 uv,vec3 view,float up){
 `;
 // Negative lit values select finishes, positive values are emissive.
 // Keep the surface texture attached to the miniature when the camera moves.
-const metal=-1,enamel=-2,timber=-3,powderSnow=-4,velour=-5,masonry=-6,siding=-7,brick=-8,cityWindows=-9;
+const metal=-1,enamel=-2,timber=-3,powderSnow=-4,velour=-5,masonry=-6,siding=-7,brick=-8,cityWindows=-9,fur=-5.25;
 const cityTrim=-9.25,cityLight=-9.4,knit=-10,mittenKnit=-11,fleece=-12,gravel=-6.25;
 const woolMap=new T.Texture(new Image());
 woolMap.wrapS=woolMap.wrapT=T.RepeatWrapping;
@@ -158,6 +158,18 @@ const solid=shader(`
    vec2 uv=vec2(L.x+.54*L.z,L.y-.63*L.z);
    float nap=texture2D(grain,uv*1.45).r;
    color*=base*(.81+.28*nap);
+   if(E< -5.15){
+    // Fur: fine strands combed one way, darker roots and paler tips that
+    // catch the moon along the silhouette.
+    // About a hundred strands across a body, stretched along the coat.
+    vec2 comb=vec2(uv.x*.42,uv.y*.05);
+    float strands=texture2D(grain,comb).g*.6+texture2D(grain,comb*vec2(1.9,1.4)+.31).r*.4;
+    float clumps=texture2D(grain,uv*.18).b;
+    float tips=smoothstep(.35,.85,strands);
+    color*=.72+.46*strands*(.55+.65*clumps);
+    color+=K*tips*.16*(.4+.8*moon);
+    color+=rim*K*(.25+.7*tips)*(.5+.6*moon);
+   }
    color+=rim*(K+.055)*(.39+.45*moon);
   }else if(E< -11.5){
    vec2 uv=vec2(L.x+.62*L.z,L.y-.53*L.z);
