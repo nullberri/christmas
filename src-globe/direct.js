@@ -1,5 +1,5 @@
 const streetMat=shader(vp,`
- varying vec3 P;uniform sampler2D mirrorMap,routeMask;uniform mat3 routeUV;uniform vec2 resolution,forward;uniform vec3 focus;uniform vec4 suvPose;uniform float end,light,district,suvShade,suvLight;
+ varying vec3 P;uniform sampler2D mirrorMap,routeMask;uniform mat3 routeUV;uniform vec2 resolution,forward;uniform vec3 focus;uniform vec4 suvPose;uniform float end,light,district,suvShade,suvLight,sledX;
  `+snowGL+`
  float hash(vec2 p){vec3 h=fract(vec3(p.xyx)*.1031);h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);}
  float noise(vec2 p){vec2 i=floor(p);vec2 t=smoothstep(0.,1.,fract(p));return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+1.),t.x),t.y);}
@@ -91,11 +91,11 @@ const streetMat=shader(vp,`
  field+=sparkle(p,normalize(cameraPosition-P),1.)*(1.-end);
  col=mix(col,field,snow);
  if(district==1.||district==2.){
-  vec2 sled=p-vec2(-1.7,district==1.?-25.:.88);
+  vec2 sled=p-vec2(sledX,district==1.?-25.:.88);
   col*=.21+.79*smoothstep(.53,1.2,length(sled*vec2(.89,.45)));
  }
  gl_FragColor=vec4(col,1.);}`,{routeMask:{value:null},routeUV:{value:new T.Matrix3()},mirrorMap:{value:refRT.texture},resolution:{value:new T.Vector2()},forward:{value:new T.Vector2(-1,0)},
- suvPose:{value:new T.Vector4(0,0,1,0)},suvShade:{value:0},suvLight:{value:0}});
+ suvPose:{value:new T.Vector4(0,0,1,0)},suvShade:{value:0},suvLight:{value:0},sledX:{value:-1.7}});
 const road=mesh(scene,new T.PlaneGeometry(172,118),streetMat,1,0,-14);road.rotation.x=-pi/2;
 const globe=group(scene,0,4.25,-2.45),R=9.7;
 const glass=mesh(globe,new T.SphereGeometry(R,80,55,0,tau,0,2.043),shader(vp,`
@@ -301,7 +301,7 @@ function photo(t,elapsed){
  inside.visible=travel<31||finale;
  animateDrive(elapsed,travel,inDistrict);
  parkedSleigh.visible=district.visible||finale;
- parkedSleigh.position.set(-1.7,0,bayZ);
+ parkedSleigh.position.set(-1.7,0,bayZ);streetMat.uniforms.sledX.value=-1.7;
  animateVillage(t);
  sleighPass(t);
  for(let w of wheels){
@@ -332,9 +332,14 @@ function photo(t,elapsed){
 }
 // Move the camera and the parked models together. This preserves their
 // screen coordinates, including any drag, as the garage becomes the globe.
-function enterGlobe(){
+// Through the dissolve the three vehicles also slide right, so they end up
+// centered on the house inside the globe.
+const globeSlide=1.5;
+function enterGlobe(slide=1){
  for(const p of [eye.position,look,dome.position,vehicle.position,parkedSleigh.position,x3.position,uni.focus.value])p.z+=globeShift;
- streetMat.uniforms.suvPose.value.y+=globeShift;
+ for(const p of [vehicle.position,parkedSleigh.position,x3.position,uni.focus.value])p.x+=globeSlide*slide;
+ const u=streetMat.uniforms;
+ u.suvPose.value.x+=globeSlide*slide;u.suvPose.value.y+=globeShift;u.sledX.value+=globeSlide*slide;
  eye.updateMatrixWorld();
  district.visible=crossRoad.visible=false;
  inside.visible=globe.visible=true;
@@ -383,7 +388,7 @@ function paint(t,elapsed=t){
  if(blend>0&&blend<1){
   garageView.setSize(buffer.width,buffer.height);
   renderWorld(garageView,true);
-  enterGlobe();
+  enterGlobe(blend);
   renderWorld(buffer,true);
   // Preserve the incoming depth buffer for the tires, runners and snow.
   renderer.autoClear=false;
