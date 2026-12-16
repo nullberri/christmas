@@ -252,8 +252,8 @@ const solid=shader(`
   }
   gl_FragColor=vec4(haze(color,P),1.);
  }`,{grain:{value:grain},woolMap:{value:woolMap},towers:{value:towerLights()},shell:{value:0}}, {side:T.DoubleSide});
-const furShells=[1,2,3,4,5,6,7,8].map(i=>shader(solid.vertexShader,solid.fragmentShader,
- {grain:solid.uniforms.grain,woolMap:solid.uniforms.woolMap,towers:solid.uniforms.towers,shell:{value:i/8}},{side:T.DoubleSide}));
+const furShells=[1,2,3,4,5].map(i=>shader(solid.vertexShader,solid.fragmentShader,
+ {grain:solid.uniforms.grain,woolMap:solid.uniforms.woolMap,towers:solid.uniforms.towers,shell:{value:i/5}},{side:T.DoubleSide}));
 function furCoat(obj){for(const m of furShells)obj.add(new T.Mesh(obj.geometry,m));return obj}
 // Premultiplied layers let a warm pool and a soft dark footprint share
 // a mesh. Ground effects can follow the character between snow and concrete.

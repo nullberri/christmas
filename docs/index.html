@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="card-build" content="f432e90b2fadab69">
+<meta name="card-build" content="cc28d31f2ab51f3a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#041818">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4110,7 +4110,7 @@ vec3 sparkle(vec2 uv,vec3 view,float up){
    }
   }
   gl_FragColor=vec4(haze(color,P),1.);
- }`,{grain:{value:Nf},woolMap:{value:go},towers:{value:L2()},shell:{value:0}},{side:_n}),D2=[1,2,3,4,5,6,7,8].map(n=>tn(hr.vertexShader,hr.fragmentShader,{grain:hr.uniforms.grain,woolMap:hr.uniforms.woolMap,towers:hr.uniforms.towers,shell:{value:n/8}},{side:_n}));function u0(n){for(let e of D2)n.add(new vn(n.geometry,e));return n}var Ff=tn(`
+ }`,{grain:{value:Nf},woolMap:{value:go},towers:{value:L2()},shell:{value:0}},{side:_n}),D2=[1,2,3,4,5].map(n=>tn(hr.vertexShader,hr.fragmentShader,{grain:hr.uniforms.grain,woolMap:hr.uniforms.woolMap,towers:hr.uniforms.towers,shell:{value:n/5}},{side:_n}));function u0(n){for(let e of D2)n.add(new vn(n.geometry,e));return n}var Ff=tn(`
  attribute vec3 paint;attribute float lit;
  varying vec2 uvPatch;varying float amount,falloff;
  void main(){
