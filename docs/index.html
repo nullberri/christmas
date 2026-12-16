@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="card-build" content="ebf390b8e2694730">
+<meta name="card-build" content="f1eb87a88005c8a9">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#041818">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4255,7 +4255,12 @@ void main(){
  vec2 uv=gl_FragCoord.xy/resolution;uv.y=1.-uv.y;
  uv+=(vec2(noise(p*23.),n)-vec2(.5,.6))*vec2(.012,.035)+seam*.004;
  vec3 a=texture2D(mirrorMap,uv).rgb;
- vec3 col=vec3(.013,.021,.032)*(.45+n)+a*(.15+.24*n);
+ // Each paver keeps its own tone and polish. Blend toward the average
+ // where they shrink below a few pixels, like the mortar above.
+ vec2 brick=floor(q);
+ float resolve=1.-smoothstep(.12,.45,max(fwidth(q).x,fwidth(q).y));
+ float tone=mix(1.,.8+.4*hash(brick),resolve),polish=mix(1.,.7+.6*hash(brick+17.3),resolve);
+ vec3 col=vec3(.013,.021,.032)*(.45+n)*tone+a*(.15+.24*n)*polish;
  col*=1.-.52*seam;
  vec2 delta=p-focus.xz;
  vec2 car=vec2(dot(forward,delta),dot(vec2(-forward.y,forward.x),delta));
@@ -4286,6 +4291,10 @@ void main(){
   vec2 route=(routeUV*vec3(p,1.)).xy;
   vec3 mask=texture2D(routeMask,(route+vec2(84.,72.))/vec2(144.,88.)).rgb;
   snow=garage?0.:1.-smoothstep(.12,.88,mask.r+.18*(n-.65));
+  // Grey slush and meltwater gather in the gutter along each curb.
+  float slush=garage?0.:(1.-smoothstep(.62,.985,mask.r+.12*(noise(p*3.1)-.5)))*(1.-snow);
+  vec3 melt=vec3(.052,.066,.082)*(.75+.5*noise(p*11.))+a*.34;
+  col=mix(col,melt,slush*.8);
   vec3 paint=mask.g*vec3(.85,.46,.066)+mask.b*vec3(.54,.62,.68);
   col=col*(1.-.3*(mask.g+mask.b))+paint*contact*(.39+.29*n+.54*beam*light)*(1.-.38*seam);
  }
