@@ -86,7 +86,10 @@ const polarSky=mesh(flight,dome.geometry,shader(`
  varying vec3 ray;
  void main(){
   ray=position;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  // Ignore camera translation, including in the road reflection. Pin the
+  // sky to the far plane so its shell never slices through distant towers.
+  vec4 clip=projectionMatrix*vec4(mat3(modelViewMatrix)*ray,1.);
+  gl_Position=clip.xyww;
  }`,`
  varying vec3 ray;
  uniform sampler2D grain;
@@ -135,6 +138,7 @@ const polarSky=mesh(flight,dome.geometry,shader(`
  }`,{grain:{value:grain},rideTime:{value:0}},{side:T.BackSide,depthWrite:false}));
 // Draw after opaque scenery so hidden sky pixels skip the fragment shader.
 polarSky.renderOrder=10;
+polarSky.frustumCulled=false;
 {
  const b=new Batch(),fur=0xffefd4;
  santaCoat(b,rider);
@@ -570,7 +574,6 @@ function santaFlight(t){
  else molinoLanding(t,land);
  rearPines.visible=!pov;
  // Molino's street coordinates are rotated relative to the train.
- polarSky.position.copy(eye.position);
  polarSky.rotation.y=pov?0:streetYaw;
  polarSky.material.uniforms.rideTime.value=t;
  dome.visible=false;
