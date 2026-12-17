@@ -382,11 +382,12 @@ function renderWorld(target,backgroundOnly=false){
 // the car reaches Molino and its garage, and again on the way back.
 let probeZone=0;
 function refreshProbe(){
- const shown=[vehicle.visible,globe.visible,road.visible,flakes.visible];
- vehicle.visible=globe.visible=road.visible=flakes.visible=false;
+ // Both cars sample this cube. Neither may draw into it during a refresh.
+ const shown=[vehicle.visible,x3.visible,globe.visible,road.visible,flakes.visible];
+ vehicle.visible=x3.visible=globe.visible=road.visible=flakes.visible=false;
  vehicle.getWorldPosition(probe.position);probe.position.y+=1.09;
  probe.update(renderer,scene);
- [vehicle.visible,globe.visible,road.visible,flakes.visible]=shown
+ [vehicle.visible,x3.visible,globe.visible,road.visible,flakes.visible]=shown
 }
 const molinoEye=V(),molinoLook=V();
 function aimMolino(){
